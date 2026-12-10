@@ -2,7 +2,7 @@ EDU GAME HUB
 
 Thư viện trò chơi giáo dục đa môn, đa cấp học. Bản MVP chạy tĩnh trên GitHub Pages.
 
-Website: https://utlan1-hash.github.io/gametoan/edu-game-hub/
+Website: https://utlan1-hash.github.io/gametoan/
 
 Tính năng: thư viện game; hồ sơ nhân vật học sinh; trò chơi trắc nghiệm, ghép đôi, vòng quay và phiêu lưu 3D; lưu kết quả trên thiết bị; responsive.
 
