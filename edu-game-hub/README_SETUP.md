@@ -1,30 +1,65 @@
-# EDU GAME HUB – Hướng dẫn kết nối Firebase
+# EDU GAME HUB – Hướng dẫn thiết lập Firebase
 
-## Các cổng sử dụng
+## 1. Các cổng sử dụng
 - Trang chủ: https://utlan1-hash.github.io/gametoan/
 - Cổng giáo viên: https://utlan1-hash.github.io/gametoan/teacher.html
 - Cổng học sinh: https://utlan1-hash.github.io/gametoan/student.html
 
-## Thành phần
-- `teacher.html` / `teacher.js`: cổng giáo viên, đăng ký/đăng nhập email-mật khẩu, quản lý môn học, ngân hàng câu hỏi, xuất bản phòng chơi và xem bài nộp.
-- `student.html` / `student.js`: cổng học sinh độc lập; chỉ nhập mã phòng, làm bài và nộp bài.
-- `firebase-config.js`: cấu hình Firebase Web App (placeholder).
-- `firestore.rules`: quy tắc tách dữ liệu giáo viên, câu hỏi công khai của bài giao, đáp án riêng và bài nộp.
+## 2. Tạo Firebase project
+1. Mở https://console.firebase.google.com/ và đăng nhập bằng tài khoản Google.
+2. Chọn **Add project / Tạo dự án**. Đặt tên, ví dụ **EDU GAME HUB**.
+3. Có thể tắt Google Analytics ở giai đoạn đầu để thiết lập đơn giản hơn.
+4. Chọn **Create project / Tạo dự án**. Giữ gói **Spark (miễn phí)**; không cần thêm phương thức thanh toán để bắt đầu với các hạn mức miễn phí của Firebase.
+5. Trong trang tổng quan dự án, chọn biểu tượng Web **</>** để đăng ký ứng dụng web. Đặt nickname **EDU GAME HUB Web**, rồi chọn **Register app**.
+6. Ở phần Firebase SDK setup, chọn cấu hình ứng dụng (config object) và sao chép các trường `apiKey`, `authDomain`, `projectId`, `storageBucket`, `messagingSenderId`, `appId`.
 
-## A. Tạo Firebase project
-1. Mở https://console.firebase.google.com/ và tạo project mới (ví dụ EDU GAME HUB).
-2. Thêm ứng dụng Web (biểu tượng </>) và sao chép cấu hình SDK.
-3. Mở file `edu-game-hub/firebase-config.js` trong GitHub, thay các giá trị placeholder bằng cấu hình Web App của project.
-   - Firebase Web config/API key không phải khóa Admin bí mật; vẫn phải bảo vệ dữ liệu bằng Security Rules.
-   - Tuyệt đối không đưa Service Account JSON, private key hoặc Admin SDK credentials vào website.
-4. Trong Firebase Authentication → Sign-in method, bật **Email/Password** và **Anonymous**.
-5. Trong Firestore Database, tạo database ở chế độ production.
-6. Vào Firestore → Rules, dán nội dung `edu-game-hub/firestore.rules` rồi Publish.
+Lưu ý: Project ID không đổi được sau khi tạo. Khi tạo Firestore, chọn vị trí gần người dùng, ví dụ Singapore (`asia-southeast1`) nếu tùy chọn này có sẵn; vị trí cơ sở dữ liệu cũng không thể đổi sau khi tạo.
 
-## B. Kiểm tra website
-Sau khi cập nhật `firebase-config.js`, GitHub Actions tự triển khai lại. Thử tạo tài khoản giáo viên, tạo môn học, tạo ngân hàng và thêm câu hỏi; sau đó xuất bản phòng, mở cổng học sinh bằng mã phòng.
+## 3. Kết nối cấu hình vào GitHub
+1. Mở file [firebase-config.js](https://github.com/utlan1-hash/gametoan/blob/main/edu-game-hub/firebase-config.js).
+2. Chọn biểu tượng cây bút **Edit**.
+3. Thay sáu giá trị mẫu bằng đúng sáu giá trị vừa sao chép từ Firebase. Giữ nguyên tên trường và dấu ngoặc kép. Không tự đổi tên Project ID.
+4. Chọn **Commit changes** để lưu. GitHub Actions sẽ tự chạy lại và cập nhật website.
 
-## C. Mô hình dữ liệu và bảo mật
+Ví dụ cấu trúc (chỉ minh họa, không dùng các giá trị mẫu này):
+```js
+export const firebaseConfig = {
+  apiKey: "giá-trị-apiKey-của-bạn",
+  authDomain: "project-id.firebaseapp.com",
+  projectId: "project-id",
+  storageBucket: "giá-trị-storageBucket-Firebase-cung-cấp",
+  messagingSenderId: "giá-trị-messagingSenderId",
+  appId: "giá-trị-appId"
+};
+```
+
+Firebase Web config là cấu hình dành cho trình duyệt, không phải khóa Admin bí mật. Bảo vệ dữ liệu bằng Firestore Security Rules. Tuyệt đối không tải lên GitHub hoặc gửi trong chat: Service Account JSON, private key, Admin SDK credentials, mật khẩu Google hay mã xác minh.
+
+## 4. Bật đăng nhập
+Trong Firebase Console:
+1. Vào **Build → Authentication → Get started**.
+2. Mở **Sign-in method** (hoặc **Sign-in providers**).
+3. Bật **Email/Password** và lưu.
+4. Bật **Anonymous** và lưu. Phương thức này cho phép học sinh vào phòng mà không cần tạo tài khoản.
+5. Trong phần **Settings → Authorized domains**, kiểm tra có tên miền `utlan1-hash.github.io`. Nếu chưa có, thêm tên miền này (chỉ hostname, không thêm `https://` hay đường dẫn).
+
+## 5. Tạo cơ sở dữ liệu Firestore
+1. Vào **Build → Firestore Database → Create database**.
+2. Chọn **Start in production mode**.
+3. Chọn vị trí database. Ưu tiên vị trí gần người dùng và cân nhắc kỹ vì không thể đổi vị trí sau khi tạo.
+4. Tạo database và chờ khởi tạo hoàn tất.
+5. Mở tab **Rules**, thay nội dung bằng toàn bộ nội dung file [firestore.rules](https://github.com/utlan1-hash/gametoan/blob/main/edu-game-hub/firestore.rules), sau đó bấm **Publish**.
+
+Không chọn test mode và không dùng quy tắc `allow read, write: if true`. Quy tắc trong repository được thiết kế để tách dữ liệu giáo viên, câu hỏi học sinh được phép xem, đáp án riêng và bài nộp.
+
+## 6. Kiểm tra sau khi thiết lập
+- Chờ GitHub Actions hoàn tất sau khi commit cấu hình.
+- Mở [Cổng giáo viên](https://utlan1-hash.github.io/gametoan/teacher.html), đăng ký tài khoản bằng email và mật khẩu.
+- Tạo môn học → tạo ngân hàng → thêm câu hỏi → tạo phòng chơi.
+- Mở [Cổng học sinh](https://utlan1-hash.github.io/gametoan/student.html), nhập mã phòng và tên học sinh để làm thử.
+- Quay lại dashboard giáo viên để xem bài nộp và đóng phòng khi cần.
+
+## 7. Cấu trúc dữ liệu
 - `teachers/{uid}/subjects`: môn học riêng của giáo viên.
 - `teachers/{uid}/banks/{bankId}/questions`: câu hỏi gốc và đáp án gốc chỉ giáo viên sở hữu đọc được.
 - `assignments/{id}/items`: bản sao câu hỏi không chứa đáp án, học sinh đọc khi phòng đang hoạt động.
@@ -32,14 +67,14 @@ Sau khi cập nhật `firebase-config.js`, GitHub Actions tự triển khai lạ
 - `rooms/{code}`: mã tham gia và trạng thái phòng.
 - `submissions/{id}`: bài nộp; học sinh chỉ đọc bài của mình, giáo viên sở hữu bài giao được xem bài nộp.
 
-## D. Giới hạn của bản đầu
+## 8. Giới hạn của bản đầu
 - Học sinh dùng Firebase Anonymous Auth, không cần tài khoản/mật khẩu; tên hiển thị là tên các em tự nhập.
 - Cổng học sinh chưa có tài khoản cá nhân và sổ điểm lâu dài theo học sinh.
-- Phần trắc nghiệm/đúng-sai/trả lời ngắn có thể được đối chiếu đáp án khi giáo viên xem bài; tự động chấm an toàn phía máy chủ, chấm tự luận, báo cáo nâng cao và quản lý lớp sẽ là giai đoạn kế tiếp.
+- Tự động chấm an toàn phía máy chủ, chấm tự luận, báo cáo nâng cao và quản lý lớp sẽ là giai đoạn kế tiếp.
 - Các lựa chọn game hiện có gồm trắc nghiệm, đúng/sai, tính giờ và phiêu lưu dạng thử thách câu hỏi. Cơ chế chuyên biệt cho ghép đôi, vòng quay và platformer 3D tích hợp ngân hàng câu hỏi sẽ được phát triển tiếp.
-- Mỗi học sinh chỉ nộp một lần cho mỗi bài giao trong bản hiện tại. Giáo viên có thể đóng phòng bằng cách đổi trạng thái `rooms/{code}.status` thành `closed` trong Firebase Console; bổ sung nút đóng phòng trên dashboard ở bản tiếp theo.
+- Mỗi học sinh chỉ nộp một lần cho mỗi bài giao trong bản hiện tại.
 
-## E. Triển khai Firestore Rules bằng Firebase CLI (tùy chọn)
+## 9. Triển khai Firestore Rules bằng Firebase CLI (tùy chọn)
 Ở thư mục gốc repository, sau khi cài Firebase CLI và đăng nhập, liên kết project rồi chạy:
 ```bash
 firebase use --add
@@ -47,4 +82,4 @@ firebase deploy --only firestore:rules
 ```
 File `firebase.json` ở thư mục gốc đã trỏ đến bộ rules này.
 
-GitHub Pages chỉ host giao diện tĩnh. Firebase cung cấp xác thực và cơ sở dữ liệu trực tuyến. Các thao tác đăng ký, lưu dữ liệu và bảo mật phụ thuộc vào việc thầy cô tạo Firebase project, bật đúng phương thức đăng nhập và publish Firestore Rules.
+GitHub Pages chỉ host giao diện tĩnh. Firebase cung cấp xác thực và cơ sở dữ liệu trực tuyến. Đăng ký, lưu dữ liệu và bảo mật chỉ hoạt động sau khi tạo Firebase project, thay cấu hình Web App, bật đúng phương thức đăng nhập và publish Firestore Rules.
