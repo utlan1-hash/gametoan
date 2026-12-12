@@ -1,12 +1,13 @@
 // Firebase web configuration for EDU GAME HUB.
-// Replace the placeholder values with your Firebase project's Web App config.
-// This config is public by design; protect data with Firestore Security Rules.
+// This configuration is intended for client-side use.
+// Protect application data with Firebase Authentication and Firestore Security Rules.
 // NEVER place service-account private keys or Admin SDK credentials in this file.
 export const firebaseConfig = {
-  apiKey: "PASTE_YOUR_FIREBASE_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_FIREBASE_APP_ID"
+  apiKey: "AIzaSyCa9Ks8sCpQGmPxZhghJjfWSetJVsTLW2I",
+  authDomain: "edu-game-hub-43fac.firebaseapp.com",
+  projectId: "edu-game-hub-43fac",
+  storageBucket: "edu-game-hub-43fac.firebasestorage.app",
+  messagingSenderId: "18487036085",
+  appId: "1:18487036085:web:dab411cab0be480dc596fc",
+  measurementId: "G-H1LG7YY1H8"
 };
