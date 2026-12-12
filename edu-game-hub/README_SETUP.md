@@ -53,11 +53,13 @@ Trong Firebase Console:
 Không chọn test mode và không dùng quy tắc `allow read, write: if true`. Quy tắc trong repository được thiết kế để tách dữ liệu giáo viên, câu hỏi học sinh được phép xem, đáp án riêng và bài nộp.
 
 ## 6. Kiểm tra sau khi thiết lập
-- Chờ GitHub Actions hoàn tất sau khi commit cấu hình.
+- Chờ GitHub Actions hoàn tất và mở [Trang chủ EDU GAME HUB](https://utlan1-hash.github.io/gametoan/).
 - Mở [Cổng giáo viên](https://utlan1-hash.github.io/gametoan/teacher.html), đăng ký tài khoản bằng email và mật khẩu.
-- Tạo môn học → tạo ngân hàng → thêm câu hỏi → tạo phòng chơi.
-- Mở [Cổng học sinh](https://utlan1-hash.github.io/gametoan/student.html), nhập mã phòng và tên học sinh để làm thử.
-- Quay lại dashboard giáo viên để xem bài nộp và đóng phòng khi cần.
+- Tạo môn học → tạo ngân hàng → thêm câu hỏi.
+- Chọn **Tạo trò chơi**, chọn một trong bốn chế độ: Đấu trường tri thức (2D), Thẻ ghi nhớ (2D), Vòng quay câu hỏi (2D), Phiêu lưu vượt chướng ngại (3D), rồi xuất bản.
+- Cửa sổ xuất bản hiển thị mã phòng và liên kết mở đúng trang game. Gửi liên kết hoặc mã phòng cho học sinh.
+- Học sinh mở liên kết game, nhập mã phòng và tên để làm bài; bài nộp được lưu trên Firestore.
+- Quay lại dashboard giáo viên → **Kết quả học sinh** để xem bài nộp; giáo viên có thể đóng phòng khi cần.
 
 ## 7. Cấu trúc dữ liệu
 - `teachers/{uid}/subjects`: môn học riêng của giáo viên.
@@ -67,12 +69,15 @@ Không chọn test mode và không dùng quy tắc `allow read, write: if true`.
 - `rooms/{code}`: mã tham gia và trạng thái phòng.
 - `submissions/{id}`: bài nộp; học sinh chỉ đọc bài của mình, giáo viên sở hữu bài giao được xem bài nộp.
 
-## 8. Giới hạn của bản đầu
-- Học sinh dùng Firebase Anonymous Auth, không cần tài khoản/mật khẩu; tên hiển thị là tên các em tự nhập.
-- Cổng học sinh chưa có tài khoản cá nhân và sổ điểm lâu dài theo học sinh.
-- Tự động chấm an toàn phía máy chủ, chấm tự luận, báo cáo nâng cao và quản lý lớp sẽ là giai đoạn kế tiếp.
-- Các lựa chọn game hiện có gồm trắc nghiệm, đúng/sai, tính giờ và phiêu lưu dạng thử thách câu hỏi. Cơ chế chuyên biệt cho ghép đôi, vòng quay và platformer 3D tích hợp ngân hàng câu hỏi sẽ được phát triển tiếp.
-- Mỗi học sinh chỉ nộp một lần cho mỗi bài giao trong bản hiện tại.
+## 8. Các chế độ game và giới hạn
+- **Đấu trường tri thức (2D):** câu hỏi trắc nghiệm, đúng/sai, trả lời ngắn và tự luận.
+- **Thẻ ghi nhớ (2D):** chọn thẻ để mở câu hỏi và lưu câu trả lời; đây là chế độ lật thẻ câu hỏi, chưa phải ghép cặp hai vế tùy biến.
+- **Vòng quay câu hỏi (2D):** chọn ngẫu nhiên câu hỏi, không lặp trong một lượt chơi.
+- **Phiêu lưu vượt chướng ngại (3D):** nhân vật tự chạy, đổi làn, nhảy và dừng ở các cổng tri thức. Game dùng Three.js từ CDN; nếu thư viện không tải, trang có chế độ dự phòng để vẫn làm câu hỏi.
+- Học sinh dùng Firebase Anonymous Auth; tên hiển thị là tên các em nhập khi tham gia. Chưa có hồ sơ học sinh và sổ điểm lâu dài.
+- Mỗi phiên học sinh chỉ nộp một lần cho mỗi bài giao.
+- Chấm điểm đáng tin cậy phía máy chủ, chống gian lận, quản lý lớp, nhập Word/Excel, bảng xếp hạng thời gian thực và báo cáo nâng cao sẽ được phát triển ở giai đoạn tiếp theo.
+- Câu hỏi học sinh được xem nằm trong `assignments/{id}/items`; đáp án nằm riêng trong `assignments/{id}/answerKeys`, chỉ tài khoản giáo viên sở hữu bài giao được đọc.
 
 ## 9. Triển khai Firestore Rules bằng Firebase CLI (tùy chọn)
 Ở thư mục gốc repository, sau khi cài Firebase CLI và đăng nhập, liên kết project rồi chạy:
