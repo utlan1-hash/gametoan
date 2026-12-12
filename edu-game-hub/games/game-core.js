@@ -152,6 +152,7 @@ export function mountGame({ acceptedTypes, onReady }) {
               submittedAt: serverTimestamp()
             });
             if (timerHandle) clearInterval(timerHandle);
+            window.dispatchEvent(new Event("edugh:game-submitted"));
             gameStage.hidden = true;
             donePanel.hidden = false;
             $("doneName").textContent = studentName;
