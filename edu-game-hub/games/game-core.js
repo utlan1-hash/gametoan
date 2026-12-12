@@ -2,6 +2,7 @@ import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.10
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, getDocs, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { firebaseConfig } from "../firebase-config.js";
+import { initSoundControls, playSfx } from "./sound.js";
 
 // A named app keeps a student's anonymous game session separate from a teacher's email session.
 const appName = "edu-game-player";
@@ -29,6 +30,7 @@ export function renderAnswerControl(container, question, currentValue, onChange)
     container.querySelectorAll("[data-answer]").forEach(button => {
       button.addEventListener("click", () => {
         container.querySelectorAll("[data-answer]").forEach(item => item.classList.toggle("selected", item === button));
+        playSfx("select");
         onChange(button.dataset.answer);
       });
     });
@@ -43,6 +45,7 @@ export function renderAnswerControl(container, question, currentValue, onChange)
     container.querySelectorAll("[data-answer]").forEach(button => {
       button.addEventListener("click", () => {
         container.querySelectorAll("[data-answer]").forEach(item => item.classList.toggle("selected", item === button));
+        playSfx("select");
         onChange(button.dataset.answer);
       });
     });
@@ -58,6 +61,7 @@ export function renderAnswerControl(container, question, currentValue, onChange)
 }
 
 export function mountGame({ acceptedTypes, onReady }) {
+  initSoundControls();
   const joinForm = $("joinForm");
   const joinMessage = $("joinMessage");
   const roomInput = $("roomCode");
@@ -152,6 +156,7 @@ export function mountGame({ acceptedTypes, onReady }) {
               submittedAt: serverTimestamp()
             });
             if (timerHandle) clearInterval(timerHandle);
+            playSfx("finish");
             window.dispatchEvent(new Event("edugh:game-submitted"));
             gameStage.hidden = true;
             donePanel.hidden = false;
