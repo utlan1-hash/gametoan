@@ -1,1 +1,30 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ghép đôi thông minh</title><link rel="stylesheet" href="game.css"><main><a class="back" href="../index.html">← Về thư viện game</a><section class="panel"><div class="top"><b>🧩 GHÉP ĐÔI THÔNG MINH</b><span class="score" id="moves">Lượt: 0</span></div><h1 class="h1">Tìm những cặp giống nhau!</h1><div class="cards" id="cards"></div><div class="feedback" id="msg">Tìm đủ 6 cặp nhé!</div><button class="btn" onclick="start()">Chơi lại ↻</button></section></main><script src="profile.js"></script><script>const icons=['🍎','🚀','📚','🌻','🐳','🎨'];let first=null,busy=false,moves=0,found=0;function start(){let a=[...icons,...icons].sort(()=>Math.random()-.5);first=null;busy=false;moves=0;found=0;document.querySelector('#moves').textContent='Lượt: 0';document.querySelector('#msg').textContent='Tìm đủ 6 cặp nhé!';document.querySelector('#cards').innerHTML=a.map(v=>'<button class="memory" data-v="'+v+'">❔</button>').join('');document.querySelectorAll('.memory').forEach(b=>b.onclick=()=>flip(b))}function flip(b){if(busy||b.classList.contains('open')||b.classList.contains('done'))return;b.textContent=b.dataset.v;b.classList.add('open');if(!first){first=b;return}moves++;document.querySelector('#moves').textContent='Lượt: '+moves;if(first.dataset.v===b.dataset.v){first.classList.add('done');b.classList.add('done');first=null;found++;if(found===6){document.querySelector('#msg').textContent='Xuất sắc! Hoàn thành trong '+moves+' lượt 🎉';if(window.EduGame)EduGame.save('Ghép đôi thông minh',Math.max(0,100-moves*5))}}else{busy=true;let old=first;first=null;setTimeout(()=>{old.textContent='❔';b.textContent='❔';old.classList.remove('open');b.classList.remove('open');busy=false},750)}}start();</script></html>
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101a3a"><title>Thẻ ghi nhớ – EDU GAME HUB</title><link rel="stylesheet" href="game.css"></head>
+<body>
+<header class="game-header"><a class="game-brand" href="../index.html">✦ EDU <b>GAME HUB</b></a><a class="back-link" href="../index.html">← Thư viện trò chơi</a></header>
+<main class="game-main">
+<section class="game-shell join-panel" id="joinPanel">
+  <div class="join-icon">🧩</div><div class="eyebrow">2D · MEMORY CARDS</div>
+  <h1>Thẻ ghi nhớ</h1><p>Chọn từng thẻ để mở câu hỏi, gợi nhớ kiến thức và hoàn thành bộ thẻ do giáo viên chuẩn bị.</p>
+  <form id="joinForm">
+    <label class="field"><span>MÃ PHÒNG</span><input id="roomCode" required minlength="5" maxlength="8" autocomplete="off" placeholder="VD: A7K9Q2"></label>
+    <label class="field"><span>TÊN HỌC SINH</span><input id="studentName" required maxlength="60" placeholder="Họ và tên của em"></label>
+    <button class="game-button wide" type="submit">Mở bộ thẻ →</button>
+  </form>
+  <p class="message" id="joinMessage"></p>
+</section>
+
+<section class="game-shell game-stage" id="gameStage" hidden>
+  <div class="stage-top"><div><div class="eyebrow">MEMORY CARD CHALLENGE</div><h1 id="gameTitle">Thẻ ghi nhớ</h1><p class="stage-subtitle" id="gameSubject"></p></div><div><span class="player-chip" id="playerBadge">🎒 Học sinh</span> <span class="timer-chip" id="timerDisplay" hidden></span></div></div>
+  <p class="step-status" id="memoryStatus">Chọn một thẻ để lật mở câu hỏi.</p>
+  <div class="tile-grid" id="memoryDeck"></div>
+  <div class="memory-detail" id="memoryDetail"><div class="eyebrow">CHỌN MỘT THẺ</div><h2>Thẻ nào sẽ được mở?</h2><p class="muted">Mỗi thẻ chứa một câu hỏi từ ngân hàng của giáo viên.</p></div>
+  <div class="stage-actions"><span class="step-status" id="memoryProgress">0 / 0 thẻ đã hoàn thành</span><button class="game-button" id="submitGame" type="button" hidden>Nộp bài ✓</button></div>
+  <p class="message" id="gameMessage"></p>
+</section>
+
+<section class="game-shell done-panel" id="donePanel" hidden><div class="done-icon">🧠</div><div class="eyebrow">MEMORY MASTER</div><h1>Em đã hoàn thành bộ thẻ!</h1><p id="doneName"></p><p>Câu trả lời đã được gửi về phòng học của giáo viên.</p><a class="back-home" href="../index.html">← Trở về thư viện game</a></section>
+<p class="game-footer">EDU GAME HUB · HỌC VUI – CHƠI GIỎI</p>
+</main>
+<script type="module" src="memory.js"></script>
+</body></html>
