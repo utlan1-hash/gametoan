@@ -15,7 +15,7 @@ Thư viện trò chơi giáo dục đa môn, đa cấp học, kết hợp trải
 | `games/wheel.html` | Vòng quay câu hỏi · 2D | Quay chọn ngẫu nhiên câu hỏi, không lặp trong một lượt. |
 | `games/runner.html` | Phiêu lưu vượt chướng ngại · 3D | Nhân vật tự chạy, đổi làn, nhảy và dừng ở các cổng tri thức. |
 
-Trang chủ có bộ lọc theo môn học, khối lớp, thể loại và trải nghiệm 2D/3D. Mỗi thẻ game mở một trang chơi độc lập.
+Trang chủ có bộ lọc theo môn học, khối lớp, thể loại và trải nghiệm 2D/3D. Mỗi thẻ game mở một trang chơi độc lập. Các game có hiệu ứng âm thanh tổng hợp bằng Web Audio API, nút bật/tắt và thanh điều chỉnh âm lượng; lựa chọn âm thanh được lưu trên thiết bị. Âm thanh chỉ phát sau tương tác của người chơi theo chính sách trình duyệt.
 
 ## Luồng sử dụng ngân hàng câu hỏi
 
