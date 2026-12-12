@@ -1,4 +1,5 @@
 import { mountGame, renderAnswerControl } from "./game-core.js";
+import { playSfx } from "./sound.js";
 
 mountGame({
   acceptedTypes: ["runner", "adventure"],
@@ -32,6 +33,7 @@ mountGame({
           return;
         }
         const question = items[fallbackIndex];
+        playSfx("gate");
         $("checkpoint").classList.remove("hidden");
         $("checkpointNumber").textContent = "CỔNG " + (fallbackIndex + 1) + " / " + items.length;
         $("checkpointPoints").textContent = (question.points || 1) + " ĐIỂM";
@@ -46,6 +48,7 @@ mountGame({
       };
       $("continueRun").addEventListener("click", () => {
         if (!session.hasAnswer(items[fallbackIndex].id)) return;
+        playSfx("gateOpen");
         fallbackIndex += 1;
         $("runnerProgress").textContent = "CỔNG " + fallbackIndex + " / " + items.length;
         openFallbackGate();
@@ -157,11 +160,16 @@ mountGame({
     resize();
 
     function moveLane(delta) {
+      const previousLane = laneIndex;
       laneIndex = Math.max(0, Math.min(2, laneIndex + delta));
       targetX = [-2, 0, 2][laneIndex];
+      if (laneIndex !== previousLane) playSfx("lane");
     }
     function jump() {
-      if (jumpHeight <= 0.02 && !paused) jumpVelocity = 0.23;
+      if (jumpHeight <= 0.02 && !paused) {
+        jumpVelocity = 0.23;
+        playSfx("jump");
+      }
     }
     $("moveLeft").addEventListener("click", () => moveLane(-1));
     $("moveRight").addEventListener("click", () => moveLane(1));
@@ -175,6 +183,7 @@ mountGame({
 
     function showGateQuestion() {
       const question = items[gateIndex];
+      playSfx("gate");
       paused = true;
       $("runnerStatus").textContent = "🔓 Cổng tri thức " + (gateIndex + 1) + " đã mở!";
       $("checkpoint").classList.remove("hidden");
@@ -195,6 +204,7 @@ mountGame({
     $("continueRun").addEventListener("click", () => {
       const question = items[gateIndex];
       if (!session.hasAnswer(question.id)) return;
+      playSfx("gateOpen");
       gates[gateIndex].material.color.setHex(0x9bf2ad);
       gates[gateIndex].material.emissive.setHex(0x337b47);
       $("checkpoint").classList.add("hidden");
