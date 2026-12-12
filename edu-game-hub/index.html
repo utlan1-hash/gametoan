@@ -1,33 +1,103 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101a3a"><title>EDU GAME HUB – Học vui, chơi giỏi</title><style>
-:root{--bg:#0d1530;--panel:#172448;--line:#2b3c68;--text:#f5f7ff;--muted:#aebce0;--a:#7c9cff;--b:#7ce7d1}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 10%,#283a70 0,transparent 35%),var(--bg);color:var(--text);font:16px/1.55 system-ui,Segoe UI,sans-serif}button,input{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:12px 17px;font-weight:750}.wrap{max-width:1160px;margin:auto;padding:22px}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}.brand{font-weight:950;letter-spacing:1px;font-size:21px}.brand span{color:var(--b)}.btn{background:linear-gradient(110deg,#7795ff,#9a7cff);color:white}.ghost{background:#ffffff12;color:white;border:1px solid #ffffff2b}.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;padding:65px 0}.eyebrow{color:var(--b);font-size:12px;font-weight:900;letter-spacing:2px}.hero h1{font-size:clamp(38px,6vw,66px);line-height:1.06;margin:15px 0}.hero h1 span{color:#91aaff}.hero p,.muted{color:var(--muted)}.art{min-height:300px;border:1px solid #ffffff22;border-radius:30px;background:linear-gradient(145deg,#1d3b71,#4d3981);display:grid;place-items:center;font-size:100px;position:relative;overflow:hidden}.art:after{content:"";position:absolute;width:280px;height:70px;background:#17213e;border-radius:50%;bottom:35px;box-shadow:0 -35px 0 -10px #4e9b9c}.art span{z-index:1;filter:drop-shadow(0 18px 12px #10152b)}.section{padding:25px 0 55px}.section h2{font-size:30px;margin:6px 0}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:20px}.card,.panel{background:linear-gradient(145deg,#1a294e,#121d3a);border:1px solid var(--line);border-radius:20px;padding:20px}.cover{height:115px;border-radius:15px;display:grid;place-items:center;font-size:55px;background:linear-gradient(135deg,#584c9c,#3a65a5)}.card:nth-child(2) .cover{background:linear-gradient(135deg,#a14d87,#624c9d)}.card:nth-child(3) .cover{background:linear-gradient(135deg,#237c9b,#4a59a7)}.card:nth-child(4) .cover{background:linear-gradient(135deg,#267c70,#536caa)}.tag{color:var(--b);font-size:12px;font-weight:800}.card h3{margin:8px 0 4px}.card p{color:var(--muted);font-size:14px;min-height:60px}.card button{width:100%}.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}.room-code{font-size:38px;letter-spacing:8px;font-weight:950;text-align:center;padding:15px;background:#0c1734;border-radius:15px;margin:12px}.modal{position:fixed;inset:0;background:#070d20ed;display:none;place-items:center;padding:18px;z-index:10}.modal.show{display:grid}.box{width:min(560px,100%);max-height:90vh;overflow:auto;background:#18264a;border:1px solid var(--line);border-radius:22px;padding:25px}.box input{width:100%;padding:12px;border-radius:10px;background:#0d1732;color:white;border:1px solid #52648f;margin:6px 0 15px}.avatars{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.avatars button{font-size:27px;background:#0e1a39;color:white;border:2px solid transparent}.avatars button.sel{border-color:var(--b)}.gameview{display:none}.gameview.show{display:block}.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}.answers button{background:#25375f;color:white;text-align:left}.answers button.good{background:#16765e}.answers button.bad{background:#8e3d56}.memory{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.memory button{font-size:28px;min-height:68px;background:#25375f;color:white}.stage{height:340px;background:linear-gradient(#73c9e7 0 58%,#39865d 58%);border-radius:18px;position:relative;overflow:hidden;margin:14px 0}.ground{position:absolute;bottom:0;left:0;width:100%;height:70px;background:repeating-linear-gradient(90deg,#477c48 0 55px,#376a43 55px 110px)}.hero3d{position:absolute;bottom:70px;left:80px;font-size:48px;transition:transform .08s}.block{position:absolute;bottom:70px;width:50px;height:50px;background:#d79a3b;border:5px solid #a86c25}.hud{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.footer{border-top:1px solid #ffffff1c;padding:25px 0;color:var(--muted);font-size:13px}@media(max-width:850px){.cards{grid-template-columns:repeat(2,1fr)}.hero{grid-template-columns:1fr;padding:35px 0}.art{min-height:220px}.two{grid-template-columns:1fr}}@media(max-width:480px){.cards{grid-template-columns:1fr}.wrap{padding:15px}.answers{grid-template-columns:1fr}}
-.toplinks{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.portal-link{display:inline-block;text-decoration:none;padding:10px 13px;border-radius:11px;background:#26385f;border:1px solid #52658e;color:white;font-weight:750;font-size:13px}@media(max-width:650px){.toplinks{justify-content:flex-end}.portal-link{font-size:11px;padding:8px}}\n</style></head><body><div class="wrap">
-<header class="top"><div class="brand">✦ EDU <span>GAME HUB</span></div><div class="toplinks"><a class="ghost portal-link" href="teacher.html">👩‍🏫 Cổng giáo viên</a> <a class="ghost portal-link" href="student.html">🎒 Cổng học sinh</a> <button class="ghost" id="profileBtn">🧑‍🚀 Nhân vật</button> <button class="ghost" id="joinBtn">Vào phòng</button></div></header>
-<section class="hero"><div><div class="eyebrow">SÂN CHƠI TRI THỨC KHÔNG GIỚI HẠN</div><h1>Mỗi ngày đến lớp<br><span>là một cuộc phiêu lưu!</span></h1><p>Thư viện trò chơi học tập đa môn, đa cấp học. Khám phá, tư duy, chinh phục và tích lũy thành tích.</p><button class="btn" onclick="document.querySelector('#games').scrollIntoView({behavior:'smooth'})">Khám phá trò chơi ↓</button> <button class="ghost" id="teacherBtn">＋ Giáo viên tạo phòng</button></div><div class="art"><span>🧑‍🚀 ⭐ 🪐</span></div></section>
-<section class="section" id="games"><div class="eyebrow">GAME LIBRARY</div><h2>Chọn thử thách của bạn</h2><p class="muted">Trò chơi mở trực tiếp trên website – có thể chơi trên máy tính và điện thoại.</p><div class="cards">
-<article class="card"><div class="cover">🏆</div><span class="tag">KIẾN THỨC · 2D</span><h3>Đấu trường tri thức</h3><p>Trả lời câu hỏi nhiều môn học và tích lũy điểm thưởng.</p><button class="btn" onclick="openGame('quiz')">Chơi ngay →</button></article>
-<article class="card"><div class="cover">🧩</div><span class="tag">TƯ DUY · 2D</span><h3>Ghép đôi thông minh</h3><p>Lật thẻ, ghi nhớ và tìm các cặp hình giống nhau.</p><button class="btn" onclick="openGame('memory')">Chơi ngay →</button></article>
-<article class="card"><div class="cover">🌍</div><span class="tag">PHIÊU LƯU · 3D</span><h3>Thế giới phiêu lưu</h3><p>Điều khiển nhân vật chạy, nhảy và khám phá thế giới.</p><button class="btn" onclick="openGame('world')">Chơi ngay →</button></article>
-<article class="card"><div class="cover">🎡</div><span class="tag">LỚP HỌC · 2D</span><h3>Vòng quay may mắn</h3><p>Chọn ngẫu nhiên câu hỏi hoặc thử thách cho cả lớp.</p><button class="btn" onclick="openGame('wheel')">Chơi ngay →</button></article>
-</div></section>
-<section class="section two"><div class="panel"><div class="eyebrow">CLASSROOM MODE</div><h2>Phòng học tương tác</h2><p class="muted">Giáo viên tạo mã phòng; học sinh nhập mã để tham gia. Bản demo lưu trên cùng trình duyệt.</p><button class="btn" id="teacherBtn2">Tạo phòng chơi</button></div><div class="panel"><div class="eyebrow">PLAYER PROFILE</div><h2>Nhân vật của em</h2><p class="muted" id="profileSummary">Tạo nhân vật, đặt tên và bắt đầu hành trình của riêng mình.</p><button class="ghost" id="profileBtn2">Tạo / chỉnh sửa hồ sơ</button></div></section>
-<div class="gameview panel" id="gameview"><div class="hud"><button class="ghost" onclick="closeGame()">← Thư viện</button><b id="gameTitle">Trò chơi</b><span id="gameScore">Điểm: 0</span></div><div id="gameContent"></div></div>
-<footer class="footer">© 2026 EDU GAME HUB · HỌC VUI – CHƠI GIỎI · Bản MVP GitHub Pages</footer></div>
-<div class="modal" id="modal"><div class="box" id="modalBox"><button class="ghost" style="float:right" onclick="closeModal()">Đóng ✕</button><div id="modalBody"></div></div></div>
-<script>
-const $=id=>document.getElementById(id),avatars=['🧑‍🚀','👩‍🚀','🧙','🧝','🦸','🦸‍♀️','🤖','🐱'];let chosen=avatars[0],score=0,roomGame='quiz';
-const getProfile=()=>{try{return JSON.parse(localStorage.getItem('edugh-profile')||'null')}catch{return null}};
-function showModal(html){$('modalBody').innerHTML=html;$('modal').classList.add('show')}function closeModal(){$('modal').classList.remove('show')}
-function profile(){let p=getProfile()||{name:'',avatar:avatars[0],className:''};chosen=p.avatar;showModal('<div class="eyebrow">HỒ SƠ NHÀ PHIÊU LƯU</div><h2>Tạo nhân vật của em</h2><label>Tên nhân vật</label><input id="pname" maxlength="24" placeholder="Tên của em" value="'+p.name+'"><label>Lớp</label><input id="pclass" maxlength="20" placeholder="Ví dụ: 6A2" value="'+(p.className||'')+'"><label>Chọn nhân vật</label><div class="avatars">'+avatars.map(a=>'<button class="'+(a===chosen?'sel':'')+'" data-a="'+a+'">'+a+'</button>').join('')+'</div><button class="btn" id="saveP">Lưu nhân vật</button>');document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{chosen=b.dataset.a;document.querySelectorAll('[data-a]').forEach(x=>x.classList.toggle('sel',x===b))});$('saveP').onclick=()=>{let name=$('pname').value.trim();if(!name)return alert('Hãy đặt tên nhân vật!');localStorage.setItem('edugh-profile',JSON.stringify({name,avatar:chosen,className:$('pclass').value.trim()}));closeModal();updateProfile()}}
-function updateProfile(){let p=getProfile();$('profileBtn').textContent=p?p.avatar+' '+p.name:'🧑‍🚀 Nhân vật';$('profileSummary').textContent=p?p.avatar+' '+p.name+' · '+(p.className||'Chưa nhập lớp'):'Tạo nhân vật, đặt tên và bắt đầu hành trình của riêng mình.'}
-function createRoom(){showModal('<div class="eyebrow">TEACHER CONTROL</div><h2>Tạo phòng chơi</h2><label>Tên lớp / phòng</label><input id="rname" placeholder="Ví dụ: Lớp 6A2"><label>Chọn trò chơi</label><select id="rgame"><option value="quiz">Đấu trường tri thức</option><option value="memory">Ghép đôi thông minh</option><option value="world">Thế giới phiêu lưu</option><option value="wheel">Vòng quay may mắn</option></select><button class="btn" id="makeRoom">Tạo mã phòng</button>');$('makeRoom').onclick=()=>{let code=Math.random().toString(36).slice(2,7).toUpperCase();roomGame=$('rgame').value;localStorage.setItem('edugh-room-'+code,JSON.stringify({name:$('rname').value||'Phòng học',game:roomGame}));showModal('<h2>Phòng đã tạo!</h2><div class="room-code">'+code+'</div><p class="muted">Mã demo trên cùng trình duyệt.</p><button class="btn" onclick="closeModal();openGame(\''+roomGame+'\')">Mở trò chơi</button>')}}
-function joinRoom(){showModal('<h2>Vào phòng chơi</h2><label>Mã phòng</label><input id="rcode" maxlength="5" placeholder="Mã do giáo viên cung cấp"><label>Tên người chơi</label><input id="rplayer" placeholder="Tên của em" value="'+(getProfile()?.name||'')+'"><button class="btn" id="enterRoom">Tham gia</button><p class="muted">Bản demo chỉ nhận phòng tạo trên cùng trình duyệt. Đồng bộ nhiều thiết bị cần backend.</p>');$('enterRoom').onclick=()=>{let r=localStorage.getItem('edugh-room-'+$('rcode').value.trim().toUpperCase());if(!r)return alert('Không tìm thấy phòng demo.');let x=JSON.parse(r);closeModal();openGame(x.game)}}
-function openGame(id){score=0;$('gameScore').textContent='Điểm: 0';$('gameview').classList.add('show');$('gameview').scrollIntoView({behavior:'smooth'});let names={quiz:'Đấu trường tri thức',memory:'Ghép đôi thông minh',world:'Thế giới phiêu lưu 3D',wheel:'Vòng quay may mắn'};$('gameTitle').textContent=names[id];if(id==='quiz')quiz();if(id==='memory')memory();if(id==='wheel')wheel();if(id==='world')world()}
-function closeGame(){$('gameview').classList.remove('show')}
-const questions=[['7 × 8 bằng bao nhiêu?',['54','56','64','48'],1],['Một thế kỉ có bao nhiêu năm?',['10','50','100','1000'],2],['Hành tinh Đỏ là hành tinh nào?',['Sao Kim','Sao Hỏa','Sao Mộc','Trái Đất'],1],['Thiết bị nào dùng để nhập văn bản?',['Màn hình','Bàn phím','Loa','Máy in'],1],['Phân số nào bằng 1/2?',['2/3','3/6','4/6','2/5'],1]];
-function quiz(){let i=0,pts=0;function draw(){if(i>=questions.length){$('gameContent').innerHTML='<h2>Hoàn thành! 🎉</h2><p>Em đạt '+pts+' điểm.</p><button class="btn" onclick="openGame(\'quiz\')">Chơi lại</button>';return}let q=questions[i];$('gameContent').innerHTML='<p class="muted">Câu '+(i+1)+' / '+questions.length+'</p><h2>'+q[0]+'</h2><div class="answers">'+q[1].map((a,k)=>'<button data-k="'+k+'">'+String.fromCharCode(65+k)+'. '+a+'</button>').join('')+'</div><p id="feed" class="muted"></p><button class="btn" id="nextQ" disabled>Câu tiếp theo →</button>';document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-k]').forEach(x=>x.disabled=true);let ok=+b.dataset.k===q[2];if(ok){pts+=10;b.classList.add('good')}else{b.classList.add('bad');document.querySelector('[data-k="'+q[2]+'"]').classList.add('good')}$('gameScore').textContent='Điểm: '+pts;$('feed').textContent=ok?'Chính xác! +10 điểm':'Chưa đúng, cố gắng nhé!';$('nextQ').disabled=false});$('nextQ').onclick=()=>{i++;draw()}}draw()}
-function memory(){let icons=['🍎','🚀','📚','🌻','🐳','🎨'],arr=[...icons,...icons].sort(()=>Math.random()-.5),first=null,busy=false,found=0,moves=0;$('gameContent').innerHTML='<h2>Tìm đủ 6 cặp giống nhau!</h2><div class="memory">'+arr.map((a,i)=>'<button data-i="'+i+'" data-v="'+a+'">❔</button>').join('')+'</div><p id="memMsg" class="muted">Lượt: 0</p>';document.querySelectorAll('.memory button').forEach(b=>b.onclick=()=>{if(busy||b.textContent!=='❔')return;b.textContent=b.dataset.v;if(!first){first=b;return}moves++;if(first.dataset.v===b.dataset.v){first.disabled=b.disabled=true;found++;first=null;if(found===6)$('memMsg').textContent='Xuất sắc! Hoàn thành trong '+moves+' lượt 🎉'}else{busy=true;let old=first;first=null;setTimeout(()=>{old.textContent=b.textContent='❔';busy=false},700)}$('memMsg').textContent='Lượt: '+moves})}
-function wheel(){let tasks=['Trả lời một câu hỏi Toán','Nêu một điều em biết về khoa học','Thực hiện phép tính nhẩm','Kể tên một danh nhân','Nhận 10 điểm thưởng','Mời một bạn cùng chơi'];$('gameContent').innerHTML='<div style="font-size:90px;text-align:center" id="wheelIcon">🎡</div><button class="btn" id="spin">QUAY NGAY!</button><h2 id="wheelResult"></h2>';let a=0;$('spin').onclick=()=>{a+=1440+Math.random()*1000;$('wheelIcon').style.transform='rotate('+a+'deg)';setTimeout(()=>$('wheelResult').textContent='🎉 '+tasks[Math.floor(Math.random()*tasks.length)],1100)}}
-function world(){ $('gameContent').innerHTML='<p class="muted">Dùng phím A/D hoặc ←/→ để di chuyển, nhấn Space để nhảy. Chạm các nút bên dưới trên điện thoại.</p><div class="stage" id="stage"><div class="ground"></div><div class="hero3d" id="player">🧑‍🚀</div><div class="block" style="left:45%;height:75px"></div><div class="block" style="left:72%;bottom:95px"></div></div><div style="display:flex;gap:10px"><button class="ghost" id="left">←</button><button class="ghost" id="jump">NHẢY ↑</button><button class="ghost" id="right">→</button></div><p class="muted" id="worldMsg">Hãy khám phá và vượt chướng ngại vật!</p>';let x=80,y=0;const p=$('player');function move(dx){x=Math.max(0,Math.min($('stage').clientWidth-55,x+dx));p.style.left=x+'px';p.style.transform='translateY('+y+'px) rotateY('+(dx<0?180:0)+'deg)';if(x>$('stage').clientWidth-100)$('worldMsg').textContent='🏆 Em đã đến đích! Chúc mừng nhà phiêu lưu!'}function jump(){y=-95;p.style.transform='translateY('+y+'px)';setTimeout(()=>{y=0;p.style.transform='translateY(0)'},450)}$('left').onclick=()=>move(-25);$('right').onclick=()=>move(25);$('jump').onclick=jump;window.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='a')move(-20);if(e.key==='ArrowRight'||e.key==='d')move(20);if(e.code==='Space'&&$('gameview').classList.contains('show')){e.preventDefault();jump()}}}
-$('profileBtn').onclick=profile;$('profileBtn2').onclick=profile;$('joinBtn').onclick=joinRoom;$('teacherBtn').onclick=createRoom;$('teacherBtn2').onclick=createRoom;updateProfile();
-</script></body></html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10152d">
+  <meta name="description" content="EDU GAME HUB – Thư viện trò chơi giáo dục 2D và 3D, kết nối ngân hàng câu hỏi của giáo viên.">
+  <title>EDU GAME HUB – Học vui, chơi giỏi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="EDU GAME HUB trang chủ">
+      <span class="brand-mark">✦</span><span>EDU <b>GAME HUB</b><small>LEARN · PLAY · GROW</small></span>
+    </a>
+    <nav class="main-nav" aria-label="Điều hướng chính">
+      <a class="active" href="#home">Trang chủ</a><a href="#library">Thư viện game</a><a href="#how">Cách chơi</a>
+    </nav>
+    <div class="header-actions">
+      <a class="nav-teacher" href="teacher.html">Dành cho giáo viên</a>
+      <a class="nav-student" href="student.html">🎒 Vào phòng học</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero wrap" id="home">
+      <div class="hero-copy">
+        <div class="hero-kicker"><span class="live-dot"></span> SÂN CHƠI TRI THỨC KHÔNG GIỚI HẠN</div>
+        <h1>Học vui hơn.<br><span>Khám phá xa hơn.</span></h1>
+        <p class="hero-lead">Biến mỗi bài học thành một cuộc phiêu lưu. Chọn trò chơi yêu thích, bước vào thử thách và chinh phục kiến thức cùng EDU GAME HUB.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#library">Khám phá thư viện <span>↗</span></a>
+          <a class="button button-glass" href="student.html">Tham gia bằng mã phòng</a>
+        </div>
+        <div class="hero-proof">
+          <div class="proof-avatars"><span>🧑🏻‍🚀</span><span>👩🏻‍💻</span><span>🧒🏻</span></div>
+          <div><strong>Học qua trải nghiệm</strong><small>Chơi cá nhân hoặc cùng lớp học</small></div>
+        </div>
+      </div>
+      <div class="hero-visual" aria-label="Minh họa thế giới game giáo dục">
+        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+        <div class="planet planet-large"></div><div class="planet planet-small"></div>
+        <div class="float-card float-card-top"><span class="float-icon">🧠</span><span><b>Think fast!</b><small>Thử thách tư duy</small></span></div>
+        <div class="float-card float-card-bottom"><span class="float-icon">⭐</span><span><b>Level up</b><small>Mỗi câu đúng, một bước tiến</small></span></div>
+        <div class="hero-character"><div class="character-shadow"></div><div class="character-face">🧑🏻‍🚀</div><div class="character-pack">🎒</div></div>
+        <div class="hero-chip chip-2d">✦ 2D GAMES</div><div class="hero-chip chip-3d">◈ 3D WORLD</div>
+        <span class="spark spark-one">✦</span><span class="spark spark-two">✧</span><span class="spark spark-three">✦</span>
+      </div>
+    </section>
+
+    <section class="quick-stats wrap" aria-label="Điểm nổi bật">
+      <div><strong>2D <span>+</span> 3D</strong><small>Đa dạng trải nghiệm</small></div>
+      <div><strong>Đa môn</strong><small>Toán, Tin, Văn, Khoa học...</small></div>
+      <div><strong>Lớp 1–12</strong><small>Nhiều cấp học</small></div>
+      <div><strong>Play together</strong><small>Kết nối phòng học</small></div>
+    </section>
+
+    <section class="library-section wrap" id="library">
+      <div class="section-heading">
+        <div><div class="section-kicker">THE GAME LIBRARY</div><h2>Chọn game. <span>Chọn niềm vui.</span></h2><p>Khám phá các chế độ chơi và sử dụng câu hỏi do giáo viên tạo trong phòng học.</p></div>
+        <div class="catalog-count" id="catalogCount">04 trò chơi</div>
+      </div>
+
+      <div class="filter-panel">
+        <label class="search-box"><span>⌕</span><input id="searchGame" type="search" placeholder="Tìm trò chơi, môn học..." aria-label="Tìm trò chơi"></label>
+        <label class="filter-field"><span>MÔN HỌC</span><select id="subjectFilter"><option value="all">Tất cả môn học</option><option value="math">Toán học</option><option value="it">Tin học</option><option value="science">Khoa học tự nhiên</option><option value="literature">Ngữ văn</option><option value="english">Tiếng Anh</option><option value="history">Lịch sử & Địa lý</option><option value="arts">Nghệ thuật & Liên môn</option></select></label>
+        <label class="filter-field"><span>KHỐI LỚP</span><select id="gradeFilter"><option value="all">Tất cả khối lớp</option><option value="1">Lớp 1–2</option><option value="3">Lớp 3–5</option><option value="6">Lớp 6–8</option><option value="9">Lớp 9–10</option><option value="11">Lớp 11–12</option></select></label>
+        <label class="filter-field"><span>THỂ LOẠI</span><select id="genreFilter"><option value="all">Tất cả thể loại</option><option value="quiz">Trắc nghiệm</option><option value="memory">Thẻ ghi nhớ</option><option value="wheel">Vòng quay</option><option value="runner">Phiêu lưu 3D</option></select></label>
+        <button class="filter-reset" id="resetFilters" type="button">Đặt lại</button>
+      </div>
+
+      <div class="mode-tabs" role="group" aria-label="Lọc kiểu hiển thị">
+        <button class="mode-tab selected" data-mode="all" type="button">Tất cả game</button>
+        <button class="mode-tab" data-mode="2D" type="button">✦ Trải nghiệm 2D</button>
+        <button class="mode-tab" data-mode="3D" type="button">◈ Thế giới 3D</button>
+      </div>
+
+      <div class="game-grid" id="gameGrid" aria-live="polite"></div>
+      <div class="empty-state" id="emptyState" hidden><span>🪐</span><h3>Chưa tìm thấy trò chơi phù hợp</h3><p>Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm nhé.</p><button class="button button-glass" id="resetEmpty" type="button">Xem tất cả trò chơi</button></div>
+    </section>
+
+    <section class="how-section wrap" id="how">
+      <div class="how-intro"><div class="section-kicker">HOW IT WORKS</div><h2>Từ ngân hàng câu hỏi<br><span>đến sân chơi của lớp.</span></h2><p>Giáo viên tạo nội dung một lần. Học sinh sử dụng mã phòng để bước vào trò chơi tương ứng.</p><a href="teacher.html" class="text-link">Khám phá không gian giáo viên →</a></div>
+      <div class="steps">
+        <article class="step-card"><div class="step-number">01</div><div class="step-icon">📚</div><h3>Giáo viên tạo học liệu</h3><p>Tạo môn học, ngân hàng câu hỏi và chọn chế độ game phù hợp.</p></article>
+        <article class="step-card"><div class="step-number">02</div><div class="step-icon">🎮</div><h3>Mở phòng trò chơi</h3><p>Hệ thống tạo mã phòng và liên kết đến trang game đã chọn.</p></article>
+        <article class="step-card"><div class="step-number">03</div><div class="step-icon">🚀</div><h3>Học sinh chinh phục</h3><p>Nhập mã phòng, chơi trên thiết bị của mình và gửi bài cho giáo viên.</p></article>
+      </div>
+    </section>
+
+    <section class="teacher-banner wrap">
+      <div class="banner-orb">✦</div><div><div class="section-kicker">FOR EDUCATORS</div><h2>Biến học liệu thành trải nghiệm.</h2><p>Không gian riêng để quản lý câu hỏi, tạo phòng chơi và theo dõi bài nộp.</p></div><a class="button button-primary" href="teacher.html">Mở cổng giáo viên ↗</a>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap"><a class="brand" href="index.html"><span class="brand-mark">✦</span><span>EDU <b>GAME HUB</b><small>LEARN · PLAY · GROW</small></span></a><p>Học vui – Chơi giỏi – Cùng nhau tiến bộ.</p><div><a href="teacher.html">Giáo viên</a><a href="student.html">Học sinh</a></div><small>© 2026 EDU GAME HUB</small></footer>
+  <script src="app.js"></script>
+</body>
+</html>
