@@ -1,1 +1,32 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vòng quay may mắn</title><link rel="stylesheet" href="game.css"><main><a class="back" href="../index.html">← Về thư viện game</a><section class="panel" style="text-align:center"><div class="top"><b>🎡 VÒNG QUAY MAY MẮN</b></div><h1 class="h1">Ai sẽ là người may mắn?</h1><div class="wheel" id="wheel">⭐</div><button class="btn" id="spin">QUAY NGAY!</button><div class="feedback" id="result"></div></section></main><script src="profile.js"></script><script>const tasks=['Trả lời một câu hỏi Toán','Đọc một câu thơ yêu thích','Nêu một điều em biết về khoa học','Thực hiện phép tính nhẩm','Kể tên một danh nhân','Nhận 10 điểm thưởng','Mời một bạn cùng chơi'];let angle=0;document.querySelector('#spin').onclick=()=>{const b=document.querySelector('#spin');b.disabled=true;angle+=1440+Math.random()*1080;document.querySelector('#wheel').style.transform='rotate('+angle+'deg)';setTimeout(()=>{document.querySelector('#result').textContent='🎉 '+tasks[Math.floor(Math.random()*tasks.length)];b.disabled=false},2600)};</script></html>
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101a3a"><title>Vòng quay câu hỏi – EDU GAME HUB</title><link rel="stylesheet" href="game.css"></head>
+<body>
+<header class="game-header"><a class="game-brand" href="../index.html">✦ EDU <b>GAME HUB</b></a><a class="back-link" href="../index.html">← Thư viện trò chơi</a></header>
+<main class="game-main">
+<section class="game-shell join-panel" id="joinPanel">
+  <div class="join-icon">🎡</div><div class="eyebrow">2D · RANDOM QUESTION WHEEL</div>
+  <h1>Vòng quay câu hỏi</h1><p>Quay để chọn thử thách tiếp theo. Mỗi câu hỏi được lấy từ ngân hàng của giáo viên và chỉ xuất hiện một lần trong lượt chơi.</p>
+  <form id="joinForm">
+    <label class="field"><span>MÃ PHÒNG</span><input id="roomCode" required minlength="5" maxlength="8" autocomplete="off" placeholder="VD: A7K9Q2"></label>
+    <label class="field"><span>TÊN HỌC SINH</span><input id="studentName" required maxlength="60" placeholder="Họ và tên của em"></label>
+    <button class="game-button wide" type="submit">Vào vòng quay →</button>
+  </form>
+  <p class="message" id="joinMessage"></p>
+</section>
+
+<section class="game-shell game-stage" id="gameStage" hidden>
+  <div class="stage-top"><div><div class="eyebrow">SPIN & LEARN</div><h1 id="gameTitle">Vòng quay câu hỏi</h1><p class="stage-subtitle" id="gameSubject"></p></div><div><span class="player-chip" id="playerBadge">🎒 Học sinh</span> <span class="timer-chip" id="timerDisplay" hidden></span></div></div>
+  <div class="wheel-stage">
+    <div><div class="wheel-disc" id="wheelDisc">✦</div><p class="wheel-label" id="wheelStatus">Sẵn sàng cho câu hỏi đầu tiên?</p><button class="game-button wide" id="spinButton" type="button">QUAY NGAY! ↻</button></div>
+    <div class="memory-detail" id="wheelQuestion" hidden><div class="question-meta"><span id="wheelQuestionNumber">THỬ THÁCH</span><span id="wheelPoints">1 ĐIỂM</span></div><h2 id="wheelPrompt"></h2><div id="wheelAnswer"></div><div class="question-feedback" id="wheelFeedback"></div></div>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="stage-actions"><span class="step-status" id="wheelProgress">0 / 0 câu đã trả lời</span><button class="game-button" id="submitGame" type="button" hidden>Nộp bài ✓</button></div>
+  <p class="message" id="gameMessage"></p>
+</section>
+
+<section class="game-shell done-panel" id="donePanel" hidden><div class="done-icon">🎉</div><div class="eyebrow">SPIN MASTER</div><h1>Vòng quay đã hoàn thành!</h1><p id="doneName"></p><p>Toàn bộ câu trả lời của em đã được gửi về giáo viên.</p><a class="back-home" href="../index.html">← Trở về thư viện game</a></section>
+<p class="game-footer">EDU GAME HUB · HỌC VUI – CHƠI GIỎI</p>
+</main>
+<script type="module" src="wheel.js"></script>
+</body></html>
