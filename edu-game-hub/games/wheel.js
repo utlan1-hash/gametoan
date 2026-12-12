@@ -1,4 +1,5 @@
 import { mountGame, renderAnswerControl } from "./game-core.js";
+import { playSfx } from "./sound.js";
 
 mountGame({
   acceptedTypes: ["wheel", "speed"],
@@ -28,10 +29,12 @@ mountGame({
       if (position >= order.length) return;
       const button = $("spinButton");
       button.disabled = true;
+      playSfx("spin");
       angle += 1080 + Math.random() * 1080;
       $("wheelDisc").style.transform = "rotate(" + angle + "deg)";
       $("wheelStatus").textContent = "Đang chọn thử thách...";
       window.setTimeout(() => {
+        playSfx("wheelStop");
         current = items[order[position]];
         position += 1;
         $("wheelQuestion").hidden = false;
