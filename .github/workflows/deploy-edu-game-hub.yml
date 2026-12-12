@@ -27,7 +27,7 @@ jobs:
           node --input-type=module --check < ./edu-game-hub/teacher.js
           node --input-type=module --check < ./edu-game-hub/student.js
           node --check ./edu-game-hub/app.js
-          for file in ./edu-game-hub/games/game-core.js ./edu-game-hub/games/quiz.js ./edu-game-hub/games/memory.js ./edu-game-hub/games/wheel.js ./edu-game-hub/games/runner.js; do
+          for file in ./edu-game-hub/games/sound.js ./edu-game-hub/games/game-core.js ./edu-game-hub/games/quiz.js ./edu-game-hub/games/memory.js ./edu-game-hub/games/wheel.js ./edu-game-hub/games/runner.js; do
             node --input-type=module --check < "$file"
           done
           test -f ./edu-game-hub/games/quiz.html
