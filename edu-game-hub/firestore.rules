@@ -1,79 +1,118 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function isTeacher(teacherId) { return signedIn() && request.auth.uid == teacherId; }
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isTeacher(teacherId) {
+      return signedIn() && request.auth.uid == teacherId;
+    }
+
     function assignmentPath(assignmentId) {
       return /databases/$(database)/documents/assignments/$(assignmentId);
     }
+
     function ownsAssignment(assignmentId) {
-      return signedIn() && exists(assignmentPath(assignmentId))
+      return signedIn()
+        && exists(assignmentPath(assignmentId))
         && get(assignmentPath(assignmentId)).data.teacherId == request.auth.uid;
     }
+
     function activeStudentForAssignment(assignmentId) {
       let a = get(assignmentPath(assignmentId)).data;
       let roomPath = /databases/$(database)/documents/rooms/$(a.roomCode);
-      return signedIn() && a.status == 'published'
+      return signedIn()
+        && a.status == 'published'
         && exists(roomPath)
         && get(roomPath).data.status == 'active'
         && get(roomPath).data.assignmentId == assignmentId;
     }
 
+    function submissionRoomIsValid() {
+      let roomPath = /databases/$(database)/documents/rooms/$(request.resource.data.roomCode);
+      return exists(roomPath)
+        && get(roomPath).data.status == 'active'
+        && get(roomPath).data.assignmentId == request.resource.data.assignmentId
+        && get(roomPath).data.teacherId == request.resource.data.teacherId;
+    }
+
     // Each teacher owns an isolated workspace.
     match /teachers/{teacherId} {
       allow read, create, update, delete: if isTeacher(teacherId);
+
       match /subjects/{subjectId} {
         allow read, write: if isTeacher(teacherId);
       }
+
       match /banks/{bankId} {
         allow read, write: if isTeacher(teacherId);
+
         match /questions/{questionId} {
           allow read, write: if isTeacher(teacherId);
         }
       }
     }
 
-    // Public assignment items contain prompts/options only.
-    // Answer keys are kept in a separate teacher-only subcollection.
+    // Student-facing items contain prompts/options only.
+    // Answer keys are kept separately and are teacher-only.
     match /assignments/{assignmentId} {
       allow create: if signedIn()
         && request.resource.data.teacherId == request.auth.uid
         && request.resource.data.status == 'published';
-      allow read: if ownsAssignment(assignmentId) || activeStudentForAssignment(assignmentId);
-      allow update, delete: if ownsAssignment(assignmentId);
+
+      // The direct teacherId condition supports the teacher dashboard query.
+      allow read: if (signedIn() && resource.data.teacherId == request.auth.uid)
+        || activeStudentForAssignment(assignmentId);
+
+      allow update: if ownsAssignment(assignmentId)
+        && request.resource.data.teacherId == resource.data.teacherId;
+      allow delete: if ownsAssignment(assignmentId);
 
       match /items/{itemId} {
-        allow read: if ownsAssignment(assignmentId) || activeStudentForAssignment(assignmentId);
+        allow read: if ownsAssignment(assignmentId)
+          || activeStudentForAssignment(assignmentId);
         allow create, update, delete: if ownsAssignment(assignmentId);
       }
+
       match /answerKeys/{itemId} {
         allow read, create, update, delete: if ownsAssignment(assignmentId);
       }
     }
 
-    // Room code grants access only to the published student-facing assignment.
+    // Room codes expose only active rooms; owners can also inspect their rooms.
     match /rooms/{roomCode} {
-      allow read: if signedIn() && resource.data.status == 'active';
+      allow read: if signedIn()
+        && (resource.data.status == 'active'
+          || resource.data.teacherId == request.auth.uid);
+
       allow create: if signedIn()
         && request.resource.data.teacherId == request.auth.uid
         && request.resource.data.status == 'active'
-        && ownsAssignment(request.resource.data.assignmentId);
-      allow update, delete: if signedIn() && resource.data.teacherId == request.auth.uid;
+        && ownsAssignment(request.resource.data.assignmentId)
+        && get(assignmentPath(request.resource.data.assignmentId)).data.roomCode == roomCode;
+
+      allow update: if signedIn()
+        && resource.data.teacherId == request.auth.uid
+        && request.resource.data.teacherId == resource.data.teacherId
+        && request.resource.data.assignmentId == resource.data.assignmentId;
+
+      allow delete: if signedIn()
+        && resource.data.teacherId == request.auth.uid;
     }
 
-    // Students can create/read only their own submission.
-    // The owning teacher can read submissions for their assignment.
+    // Students create their own submission for an active room.
+    // The room supplies the trusted teacherId used by teacher result queries.
     match /submissions/{submissionId} {
       allow create: if signedIn()
         && request.resource.data.studentUid == request.auth.uid
         && request.resource.data.status == 'submitted'
-        && exists(/databases/$(database)/documents/rooms/$(request.resource.data.roomCode))
-        && get(/databases/$(database)/documents/rooms/$(request.resource.data.roomCode)).data.status == 'active'
-        && get(/databases/$(database)/documents/rooms/$(request.resource.data.roomCode)).data.assignmentId == request.resource.data.assignmentId;
-      allow read: if signedIn() && (
-        resource.data.studentUid == request.auth.uid ||
-        ownsAssignment(resource.data.assignmentId)
-      );
+        && submissionRoomIsValid();
+
+      allow read: if signedIn()
+        && (resource.data.studentUid == request.auth.uid
+          || resource.data.teacherId == request.auth.uid);
+
       allow update, delete: if false;
     }
   }
