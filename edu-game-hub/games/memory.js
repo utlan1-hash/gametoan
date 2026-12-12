@@ -1,4 +1,5 @@
 import { mountGame, renderAnswerControl } from "./game-core.js";
+import { playSfx } from "./sound.js";
 
 mountGame({
   acceptedTypes: ["memory"],
@@ -18,6 +19,7 @@ mountGame({
       }).join("");
       $("memoryDeck").querySelectorAll("[data-card]").forEach(button => {
         button.addEventListener("click", () => {
+          playSfx("flip");
           current = Number(button.dataset.card);
           renderDeck();
           renderQuestion();
