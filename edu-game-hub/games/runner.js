@@ -21,8 +21,40 @@ mountGame({
     $("submitGame").hidden = true;
 
     if (!THREE) {
-      $("runnerStatus").textContent = "Không tải được thư viện 3D. Em vẫn có thể hoàn thành câu hỏi bên dưới.";
-      $("checkpoint").classList.remove("hidden");
+      $("runnerStatus").textContent = "Thiết bị chưa tải được 3D. Em vẫn có thể vượt các cổng câu hỏi ở chế độ dự phòng.";
+      let fallbackIndex = 0;
+      const openFallbackGate = () => {
+        if (fallbackIndex >= items.length) {
+          $("checkpoint").classList.add("hidden");
+          $("runnerStatus").textContent = "🏁 Đã hoàn thành tất cả cổng tri thức!";
+          $("runnerProgress").textContent = "CỔNG " + items.length + " / " + items.length;
+          $("submitGame").hidden = false;
+          return;
+        }
+        const question = items[fallbackIndex];
+        $("checkpoint").classList.remove("hidden");
+        $("checkpointNumber").textContent = "CỔNG " + (fallbackIndex + 1) + " / " + items.length;
+        $("checkpointPoints").textContent = (question.points || 1) + " ĐIỂM";
+        $("checkpointPrompt").textContent = question.prompt || "";
+        $("continueRun").disabled = true;
+        $("checkpointHint").textContent = "Trả lời câu hỏi để mở cổng tiếp theo.";
+        renderAnswerControl($("checkpointAnswer"), question, session.responses[question.id], value => {
+          session.saveAnswer(question.id, value);
+          $("continueRun").disabled = !session.hasAnswer(question.id);
+          $("checkpointHint").textContent = "✓ Đã lưu câu trả lời.";
+        });
+      };
+      $("continueRun").addEventListener("click", () => {
+        if (!session.hasAnswer(items[fallbackIndex].id)) return;
+        fallbackIndex += 1;
+        $("runnerProgress").textContent = "CỔNG " + fallbackIndex + " / " + items.length;
+        openFallbackGate();
+      });
+      $("moveLeft").disabled = true;
+      $("moveRight").disabled = true;
+      $("jump").disabled = true;
+      openFallbackGate();
+      return;
     }
 
     const scene = new THREE.Scene();
@@ -202,10 +234,13 @@ mountGame({
     }
     if (!animationStarted) { animationStarted = true; animate(); }
 
-    $("submitGame").addEventListener("click", () => {
+    const cleanupRunner = () => {
       cancelAnimationFrame(frameId);
       resizeObserver.disconnect();
       window.removeEventListener("keydown", keyDown);
-    }, { once: true });
+      window.removeEventListener("edugh:game-submitted", cleanupRunner);
+    };
+    $("submitGame").addEventListener("click", cleanupRunner, { once: true });
+    window.addEventListener("edugh:game-submitted", cleanupRunner, { once: true });
   }
 });
