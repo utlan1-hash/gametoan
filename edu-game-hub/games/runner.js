@@ -240,7 +240,6 @@ mountGame({
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("edugh:game-submitted", cleanupRunner);
     };
-    $("submitGame").addEventListener("click", cleanupRunner, { once: true });
     window.addEventListener("edugh:game-submitted", cleanupRunner, { once: true });
   }
 });
