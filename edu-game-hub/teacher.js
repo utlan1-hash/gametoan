@@ -2,7 +2,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/fireba
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, collection, doc, setDoc, addDoc, getDoc, getDocs, query, where, orderBy, writeBatch, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
-const $=id=>document.getElementById(id);let app,auth,db,user,mode="login",subjects=[],banks=[],assignments=[],selectedBank=null;
+import { readQuestionDocx, downloadQuestionTemplate, renderImportPreview } from "./word-import.js";
+const $=id=>document.getElementById(id);let app,auth,db,user,mode="login",subjects=[],banks=[],assignments=[],selectedBank=null,importDraft=[];
 const configured=firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("PASTE_") && firebaseConfig.projectId && firebaseConfig.projectId!=="YOUR_PROJECT_ID";
 function msg(id,t){$(id).textContent=t}
 function toast(t){$("toast").textContent=t;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2600)}
@@ -19,6 +20,45 @@ function renderSubjects(){$("subjectList").innerHTML=subjects.map(s=>'<div class
 function renderBanks(){$("bankList").innerHTML=banks.map(b=>'<article class="bankitem"><div><b>'+esc(b.title)+'</b><p>'+esc(b.subjectName||"Chưa phân môn")+' · '+esc(b.grade||"")+' · '+(b.questionCount||0)+' câu</p></div><div><button class="secondary" data-edit="'+b.id+'">Mở / thêm câu</button><button class="primary" data-publish="'+b.id+'">Tạo trò chơi</button></div></article>').join("")||'<p class="muted">Chưa có ngân hàng câu hỏi. Bắt đầu bằng nút Tạo bộ câu hỏi.</p>';document.querySelectorAll("[data-edit]").forEach(x=>x.onclick=()=>editBank(x.dataset.edit));document.querySelectorAll("[data-publish]").forEach(x=>x.onclick=()=>publishDialog(x.dataset.publish))}
 function renderAssignments(){$("assignmentList").innerHTML=assignments.map(a=>'<article class="bankitem"><div><b>'+esc(a.title)+'</b><p>'+esc(a.subjectName||"")+' · '+esc(a.gameType||"quiz")+' · Mã: <strong>'+esc(a.roomCode)+'</strong> · '+(a.roomStatus==="closed"?"Đã đóng":"Đang mở")+'</p></div><div><button class="secondary" data-results="'+a.id+'">Xem kết quả</button>'+(a.roomStatus==="closed"?"":' <button class="secondary" data-close="'+a.id+'">Đóng phòng</button>')+'</div></article>').join("")||'<p class="muted">Chưa tạo phòng chơi nào.</p>';document.querySelectorAll("[data-results]").forEach(x=>x.onclick=()=>showResults(x.dataset.results));document.querySelectorAll("[data-close]").forEach(x=>x.onclick=()=>closeRoom(x.dataset.close))}
 $("subjectForm").onsubmit=async e=>{e.preventDefault();try{await addDoc(collection(db,"teachers",user.uid,"subjects"),{name:$("subjectName").value.trim(),grade:$("subjectGrade").value.trim(),createdAt:serverTimestamp()});e.target.reset();await loadAll();toast("Đã thêm môn học.")}catch(err){toast(friendly(err))}};
+
+$("importBank").onclick=()=>openImportDialog();
+function openImportDialog(){
+  importDraft=[];
+  openEditor('<span class="eyebrow">WORD IMPORT</span><h2>Nhập câu hỏi từ Word</h2><p class="muted">Tải mẫu .docx, điền câu hỏi vào bảng rồi tải lên để xem trước trước khi lưu.</p><p><button class="secondary" id="downloadWordTemplate" type="button">⬇ Tải mẫu Word (.docx)</button></p><label>Ngân hàng nhận câu hỏi<select id="importTargetBank">'+banks.map(b=>'<option value="'+b.id+'">'+esc(b.title)+' – '+esc(b.subjectName||"")+'</option>').join("")+'</select></label><label>Chọn tệp Word (.docx)<input id="wordFile" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label><p class="muted small">Hỗ trợ trắc nghiệm, đúng/sai, trả lời ngắn và tự luận. Công thức Word dạng Equation sẽ được chuyển sang dạng ký hiệu tuyến tính để giáo viên kiểm tra.</p><div id="wordImportStatus" class="message"></div><div id="wordPreview"></div><button class="primary" id="saveWordQuestions" type="button" disabled>Nhập câu hỏi vào ngân hàng</button>');
+  $("downloadWordTemplate").onclick=async()=>{try{await downloadQuestionTemplate();toast("Đã tạo mẫu Word.")}catch(e){msg("wordImportStatus","Không tạo được mẫu: "+e.message)}};
+  $("wordFile").onchange=async e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    msg("wordImportStatus","Đang đọc tệp Word...");
+    $("saveWordQuestions").disabled=true;
+    try{
+      importDraft=await readQuestionDocx(file);
+      $("wordPreview").innerHTML=renderImportPreview(importDraft);
+      const errors=importDraft.reduce((n,q)=>n+q.errors.length,0);
+      msg("wordImportStatus",errors?("Đã đọc "+importDraft.length+" câu; có "+errors+" lỗi cần sửa trong file Word rồi tải lại."):("Đã đọc "+importDraft.length+" câu. Tất cả đều hợp lệ, có thể nhập."));
+      $("saveWordQuestions").disabled=errors>0||!importDraft.length;
+    }catch(err){importDraft=[];$("wordPreview").innerHTML="";msg("wordImportStatus",err.message||"Không thể đọc tệp Word.")}
+  };
+  $("saveWordQuestions").onclick=async()=>{
+    const bankId=$("importTargetBank").value;
+    if(!bankId||!importDraft.length)return toast("Hãy chọn ngân hàng và tệp hợp lệ.");
+    const invalid=importDraft.some(q=>q.errors.length);if(invalid)return toast("Vẫn còn câu hỏi chưa hợp lệ.");
+    const btn=$("saveWordQuestions");btn.disabled=true;btn.textContent="Đang lưu...";
+    try{
+      for(let start=0;start<importDraft.length;start+=400){
+        const batch=writeBatch(db);
+        importDraft.slice(start,start+400).forEach(q=>{
+          const ref=doc(collection(db,"teachers",user.uid,"banks",bankId,"questions"));
+          batch.set(ref,{type:q.type,prompt:q.prompt,options:q.options||[],answer:q.type==="mcq"?q.answer.toUpperCase():String(q.answer),points:q.points,createdAt:serverTimestamp(),source:"word-import"});
+        });
+        await batch.commit();
+      }
+      const bankRef=doc(db,"teachers",user.uid,"banks",bankId);
+      const snap=await getDoc(bankRef);
+      await updateDoc(bankRef,{questionCount:Number(snap.data()?.questionCount||0)+importDraft.length,updatedAt:serverTimestamp()});
+      $("editor").classList.add("hidden");await loadAll();toast("Đã nhập "+importDraft.length+" câu hỏi từ Word.");
+    }catch(err){btn.disabled=false;btn.textContent="Thử lưu lại";msg("wordImportStatus",friendly(err))}
+  };
+}
 function openEditor(html){$("editorBody").innerHTML=html;$("editor").classList.remove("hidden")}
 $("closeEditor").onclick=()=>$("editor").classList.add("hidden");
 $("newBank").onclick=()=>{if(!subjects.length){tab("subjects");return toast("Hãy tạo môn học trước.")}openEditor('<span class="eyebrow">NEW QUESTION BANK</span><h2>Tạo ngân hàng câu hỏi</h2><label>Tên bộ câu hỏi<input id="btitle" placeholder="Ví dụ: Ôn tập chương I" required></label><label>Môn học<select id="bsubject">'+subjects.map(s=>'<option value="'+s.id+'">'+esc(s.name)+' – '+esc(s.grade||"")+'</option>').join("")+'</select></label><label>Ghi chú / chủ đề<input id="bnote" placeholder="Phân số, số nguyên..."></label><button class="primary" id="saveBank">Tạo ngân hàng</button>');$("saveBank").onclick=async()=>{const s=subjects.find(x=>x.id===$("bsubject").value);try{await addDoc(collection(db,"teachers",user.uid,"banks"),{title:$("btitle").value.trim(),subjectId:s.id,subjectName:s.name,grade:s.grade||"",note:$("bnote").value.trim(),questionCount:0,createdAt:serverTimestamp()});$("editor").classList.add("hidden");await loadAll();toast("Đã tạo ngân hàng.")}catch(e){toast(friendly(e))}}};
