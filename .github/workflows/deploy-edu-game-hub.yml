@@ -25,6 +25,7 @@ jobs:
       - name: Validate browser scripts
         run: |
           node --input-type=module --check < ./edu-game-hub/teacher.js
+          node --input-type=module --check < ./edu-game-hub/word-import.js
           node --input-type=module --check < ./edu-game-hub/student.js
           node --check ./edu-game-hub/app.js
           for file in ./edu-game-hub/games/sound.js ./edu-game-hub/games/game-core.js ./edu-game-hub/games/quiz.js ./edu-game-hub/games/memory.js ./edu-game-hub/games/wheel.js ./edu-game-hub/games/runner.js; do
