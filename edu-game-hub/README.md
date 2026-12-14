@@ -21,7 +21,7 @@ Trang chủ có bộ lọc theo môn học, khối lớp, thể loại và trả
 
 1. Giáo viên đăng nhập tại cổng giáo viên.
 2. Tạo môn học và ngân hàng câu hỏi; thêm câu hỏi theo các dạng được hỗ trợ.
-3. Chọn **Tạo trò chơi**, chọn chế độ 2D hoặc 3D và thời lượng.
+3. Có thể chọn **Nhập từ Word** để tải mẫu `.docx`, nhập câu hỏi theo bảng, xem trước và lưu vào ngân hàng; hoặc thêm câu thủ công. Chọn **Tạo trò chơi**, chọn chế độ 2D hoặc 3D và thời lượng.
 4. Hệ thống tạo bài giao, phòng và mã tham gia; cửa sổ xuất bản hiển thị đường dẫn đến đúng trang game.
 5. Học sinh mở liên kết hoặc trang game tương ứng, nhập mã phòng và tên, sau đó chơi và nộp bài.
 6. Giáo viên xem bài nộp tại mục Kết quả học sinh.
@@ -34,7 +34,7 @@ Repository có GitHub Actions workflow triển khai thư mục `edu-game-hub` l�
 
 Cấu hình Firebase nằm trong `firebase-config.js`. Đây là Web App config dành cho trình duyệt; bảo vệ dữ liệu bằng Authentication và Firestore Security Rules. Không đặt Service Account JSON, private key hoặc Admin SDK credentials trong website.
 
-## Giới hạn và giai đoạn tiếp theo
+## Nhập ngân hàng câu hỏi từ Word\n\nTrong cổng giáo viên, chọn **Nhập từ Word**. Nút **Tải mẫu Word (.docx)** tạo mẫu có bảng 9 cột: Câu, Loại, Nội dung câu hỏi, A, B, C, D, Đáp án, Điểm. Điền một câu trên mỗi dòng và giữ nguyên hàng tiêu đề. Các loại hỗ trợ: `mcq`, `tf`, `short`, `essay`. Với trắc nghiệm, đáp án ghi A/B/C/D; đúng/sai ghi `true` hoặc `false`; trả lời ngắn ghi đáp án chuẩn; tự luận có thể để trống đáp án. Hệ thống đọc tệp ngay trong trình duyệt, hiển thị bản xem trước và kiểm tra lỗi trước khi lưu.\n\nCông thức Word dạng Equation (OMML) được chuyển về ký hiệu tuyến tính ở các cấu trúc phổ biến như phân số, số mũ, chỉ số dưới và căn thức; giáo viên cần rà soát bản xem trước, nhất là công thức phức tạp, hình vẽ hoặc nội dung nằm trong ảnh. Tệp `.doc` cũ không được hỗ trợ; hãy lưu lại thành `.docx`.\n\n## Giới hạn và giai đoạn tiếp theo
 
 - Học sinh dùng Firebase Anonymous Auth; tên học sinh được nhập khi vào phòng. Chưa có hồ sơ học sinh dài hạn.
 - Mỗi phiên học sinh chỉ nộp một lần cho mỗi bài giao.
