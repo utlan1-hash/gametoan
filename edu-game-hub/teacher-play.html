@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10152d"><title>Sân khấu giáo viên – EDU GAME HUB</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="teacher-play.css"></head>
+<body>
+<header class="site-header"><a class="brand" href="index.html"><span class="brand-mark">✦</span><span>EDU <b>GAME HUB</b><small>TEACHER PLAYGROUND</small></span></a><a class="nav-teacher" href="index.html#library">← Thư viện game</a></header>
+<main class="teacher-play wrap">
+ <section class="tp-hero"><div class="section-kicker">TEACHER-LED CLASSROOM GAMES</div><h1 id="gameTitle">Sân khấu trò chơi giáo viên</h1><p id="gameDescription">Điều khiển trò chơi trực tiếp trên màn hình lớp học. Không cần tạo phòng, học sinh không cần nhập mã.</p><div class="tp-pills"><span>👩‍🏫 Giáo viên điều khiển</span><span>📽️ Trình chiếu cả lớp</span><span>🚫 Không cần mã phòng</span></div></section>
+ <section class="tp-layout">
+  <aside class="tp-panel tp-settings"><h2>Thiết lập trò chơi</h2><label>Tên đội / nhóm<input id="teamNames" value="Đội Mặt Trời, Đội Mặt Trăng"></label><label>Danh sách học sinh (mỗi em một dòng)<textarea id="studentNames" rows="5" placeholder="An&#10;Bình&#10;Chi&#10;Dũng"></textarea></label><label>Câu hỏi (mỗi câu một dòng)<textarea id="questionInput" rows="8"></textarea></label><label>Đáp án đúng (mỗi dòng tương ứng câu hỏi)<textarea id="answerInput" rows="5" placeholder="A&#10;Đúng&#10;12"></textarea></label><div class="tp-actions"><button class="tp-button secondary" id="loadDemo">Nạp câu hỏi mẫu</button><button class="tp-button" id="applySetup">Cập nhật trò chơi</button></div><p class="tp-note">Có thể nhập nhanh câu hỏi trực tiếp tại đây. Dữ liệu chỉ dùng trong phiên trình chiếu hiện tại.</p></aside>
+  <section class="tp-panel tp-stage">
+   <div class="tp-stage-head"><span class="live-pill">● ĐANG SẴN SÀNG</span><span id="roundLabel">SẴN SÀNG BẮT ĐẦU</span></div>
+   <div id="playArea" class="tp-play-area"></div>
+   <div class="tp-controls" id="stageControls"></div>
+   <div class="tp-scoreboard" id="scoreboard"></div>
+  </section>
+ </section>
+ <footer class="tp-footer">EDU GAME HUB · Giáo viên làm chủ cuộc chơi – Cả lớp cùng tham gia</footer>
+</main><script type="module" src="teacher-play.js"></script></body></html>
