@@ -52,7 +52,7 @@ function questionType(value) {
   const v = normHeader(value);
   if (["mcq","tracnghiem","motdapan","chonmotdapan","multiplechoice"].includes(v)) return "mcq";
   if (["tf","dungsai","dungsai","truefalse"].includes(v)) return "tf";
-  if (["short","traloin ngan","traloin ngan"].includes(v)) return "short";
+  if (["short","traloingan","shortanswer"].includes(v)) return "short";
   if (["essay","tuluan"].includes(v)) return "essay";
   return "";
 }
@@ -97,7 +97,7 @@ export async function readQuestionDocx(file) {
     const grid = rows.map(row => Array.from(row.children).filter(c => c.localName === "tc").map(cellText));
     const headers = grid[0].map(normHeader);
     if (!headers.some(h => ["noidung","cauhoi","noidungcauhoi"].includes(h))) continue;
-    parsed = grid.slice(1).map((row, i) => parseQuestionRow(headers, row, i + 1)).filter(q => q.prompt || q.errors.length);
+    parsed = grid.slice(1).filter(row => row.some(value => clean(value))).map((row, i) => parseQuestionRow(headers, row, i + 1));
     if (parsed.length) break;
   }
   if (!parsed.length) throw new Error("Không tìm thấy bảng câu hỏi. Hãy dùng mẫu Word của EDU GAME HUB và điền dữ liệu vào bảng.");
