@@ -65,6 +65,7 @@ input,select{width:100%;padding:13px;border:2px solid #e7ddc4;border-radius:14px
 <span class="pill">🔥 Điểm: <span id="pScore">0</span></span>
 <span class="pill">✓ Đúng: <span id="pRight">0</span></span>
 <span class="pill who">👥 <span id="pWho"></span></span>
+<span class="pill" id="musicBtn" style="cursor:pointer" onclick="toggleMusic()">🎵 Nhạc</span>
 </div>
 <div class="bar"><i id="pBar"></i></div>
 <div class="card">
@@ -116,7 +117,7 @@ function startPlay(){const className=$('stClass').value;let name=$('stName').val
    correctIndexes:(q.correctIndexes||[]).map(ci=>idx.indexOf(ci))}});
  st={name,className:className||'Chơi tự do',qs,i:0,score:0,correct:0,start:Date.now(),picked:[]};
  $('pWho').textContent=name+' · '+(className?'Lớp '+className:'Chơi tự do');
- show('play');clearInterval(timer);
+ show('play');startMusic();clearInterval(timer);
  timer=setInterval(()=>{const s=Math.floor((Date.now()-st.start)/1000);
   $('pTime').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')},500);
  renderQ()}
@@ -134,6 +135,28 @@ function renderQ(){const q=st.qs[st.i];st.picked=[];
  else $('qAns').innerHTML=q.options.map((o,i)=>
   '<button class="ans" onclick="pick('+i+',this)"><span class="letter">'+'ABCDEF'[i]+'</span><span>'+o+'</span></button>').join('');
  if(window.MathJax)MathJax.typesetPromise()}
+
+let musicTimer=null,musicOn=true,noteI=0;
+const TRACKS={adventure:{tempo:340,notes:[392,440,494,587,494,440,392,330,392,440,494,659,587,494,440,392]},
+ playful:{tempo:260,notes:[523,587,659,784,659,587,523,587,659,587,523,440,523,587,659,587]},
+ chill:{tempo:520,notes:[330,392,440,392,330,294,330,392,440,494,440,392,330,294,262,294]},
+ arcade:{tempo:200,notes:[659,784,988,784,880,988,1175,988,659,784,988,784,880,784,659,587]}};
+function playNote(f,vol){try{const ctx=beep.c||(beep.c=new(window.AudioContext||window.webkitAudioContext)());
+ if(ctx.state==='suspended')ctx.resume();
+ const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=f;
+ o.connect(g);g.connect(ctx.destination);
+ g.gain.setValueAtTime(vol,ctx.currentTime);
+ g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.45);
+ o.start();o.stop(ctx.currentTime+.45)}catch(e){}}
+function startMusic(){stopMusic();const s=game.data.settings;
+ if(!s.musicEnabled||!musicOn)return;
+ const tr=TRACKS[s.musicTrack]||TRACKS.arcade,vol=Math.max(0,Math.min(100,s.musicVolume))/100*.12;
+ noteI=0;playNote(tr.notes[0],vol);
+ musicTimer=setInterval(()=>{noteI=(noteI+1)%tr.notes.length;playNote(tr.notes[noteI],vol)},tr.tempo)}
+function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null}
+function toggleMusic(){musicOn=!musicOn;
+ $('musicBtn').textContent=musicOn?'🎵 Nhạc':'🔇 Tắt nhạc';
+ musicOn?startMusic():stopMusic()}
 function beep(ok){try{const ctx=beep.c||(beep.c=new(window.AudioContext||window.webkitAudioContext)());
  const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);
  o.frequency.value=ok?880:220;g.gain.setValueAtTime(.18,ctx.currentTime);
@@ -164,7 +187,7 @@ function judge(ok,picked){const q=st.qs[st.i],s=game.data.settings;
   :'<span class="err">❌ Chưa đúng. −'+s.pointsWrong+' điểm</span>'+(q.explanation?' <span style="font-size:17px">'+q.explanation+'</span>':'');
  if(window.MathJax)MathJax.typesetPromise();
  setTimeout(()=>{st.i++;st.i<st.qs.length?renderQ():finish()},1700)}
-async function finish(){clearInterval(timer);$('pBar').style.width='100%';
+async function finish(){clearInterval(timer);stopMusic();$('pBar').style.width='100%';
  const seconds=Math.round((Date.now()-st.start)/1000);
  const result={name:st.name,className:st.className,game:'Trả lời nhanh',setName:game.set.name,
   score:st.score,correct:st.correct,total:st.qs.length,seconds,at:Date.now()};
