@@ -23,20 +23,20 @@ table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #e2e8f0;
 .toolbar button{padding:8px 11px;font-size:14px;border-radius:999px}
 .toolbar .auth{margin-left:auto;background:#2563eb;border-color:#1e40af}
 
-body{background:#f6f8ff!important;color:#14213d!important}
-.wrap{max-width:1180px}
+body{background:#f6f8ff!important;color:#14213d!important}.wrap{max-width:1180px}
 .card{box-shadow:0 10px 30px rgba(37,99,235,.10);border:1px solid #e2e8f0}
 button{background:#2563eb;border-color:#1e40af}
 .hero2{display:grid;grid-template-columns:1.15fr .85fr;gap:34px;align-items:center;padding:38px 6px 10px}
 .hero2 h1{text-align:left;font-size:56px;line-height:1.04;margin:0 0 14px;color:#0f172a;text-shadow:none}
-.hero2 h1 span{color:#2563eb}
-.hero2 .sub{font-size:18px;color:#475569;line-height:1.55}
-.playcards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
-.playcards .card{margin:0}
+.hero2 h1 span{color:#2563eb}.hero2 .sub{font-size:18px;color:#475569;line-height:1.55}
+.playcards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}.playcards .card{margin:0}
 .cubes{font-size:110px;text-align:center;line-height:1.15;filter:drop-shadow(0 22px 22px rgba(37,99,235,.25))}
-.toolbar{background:#fff}
-.toolbar button{background:#eef4ff;color:#1d4ed8;border-color:#bfdbfe}
+.toolbar{background:#fff}.toolbar button{background:#eef4ff;color:#1d4ed8;border-color:#bfdbfe}
 .toolbar button.auth{background:#2563eb;color:#fff}
+#gamesSection{margin:18px 0}
+#gameFolder{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.gamecard{background:linear-gradient(145deg,#fff,#eaf1ff);border:1px solid #dbeafe;border-radius:20px;padding:20px;box-shadow:0 10px 26px rgba(37,99,235,.12);text-align:center}
+.gamecard .gic{font-size:54px}.gamecard h3{margin:8px 0;color:#0f172a}
 @media(max-width:800px){.hero2{grid-template-columns:1fr}.hero2 h1{font-size:40px}.playcards{grid-template-columns:1fr}.cubes{font-size:76px}}
 </style></head><body><header class="toolbar"><div class="brand">🎮 Game Ôn Tập</div><nav>
 <button onclick="needLogin('sets')">📚 Tạo ngân hàng câu hỏi</button>
@@ -52,9 +52,11 @@ button{background:#2563eb;border-color:#1e40af}
 <p class="sub">Trắc nghiệm 4 lựa chọn, nhiều đáp án đúng, đúng/sai, điền đáp án và sắp xếp thứ tự, có kí hiệu toán học. Đúng cộng điểm, sai trừ điểm nhưng vẫn đi tiếp tới câu cuối. Câu hỏi và đáp án tự xáo trộn mỗi lần mở.</p>
 <div class="playcards">
 <div class="card"><h3>🏫 Chơi theo lớp</h3><p class="small">Nhập mã của giáo viên, chọn lớp rồi chọn đúng tên của mình.</p><button onclick="setMode('student');document.getElementById('code').scrollIntoView({behavior:'smooth'});setTimeout(()=>document.getElementById('code').focus(),400)">Vào chơi theo lớp</button></div>
-<div class="card"><h3>🎲 Chơi tự do</h3><p class="small">Chọn trò chơi phía dưới, nhập mã chơi thử hoặc mã giáo viên cho.</p><button class="alt" onclick="setMode('student');document.getElementById('gameFolder').scrollIntoView({behavior:'smooth'})">Chọn trò chơi</button></div>
-</div></div>
-<div class="cubes">🟦🟨<br>💣⭐🏁</div></div>
+<div class="card"><h3>🎲 Chơi tự do</h3><p class="small">Chọn trò chơi phía dưới, nhập mã chơi thử hoặc mã giáo viên cho.</p><button class="alt" onclick="document.getElementById('gamesSection').scrollIntoView({behavior:'smooth'})">Chọn trò chơi</button></div>
+</div></div><div class="cubes">🟦🟨<br>💣⭐🏁</div></div>
+<section id="gamesSection"><h2 style="color:#0f172a">🎯 Các trò chơi</h2>
+<p class="small" style="color:#475569">Danh sách tự cập nhật từ thư mục <b>games</b>: đưa thêm file game .html vào thư mục là ở đây tự hiện thêm.</p>
+<div class="grid" id="gameFolder"><p class="small">Đang đọc...</p></div></section>
 <div id="home">
  <div style="display:flex;gap:10px;justify-content:center;margin:14px 0;flex-wrap:wrap">
   <button id="modeStudent" onclick="setMode('student')" style="font-size:19px;padding:14px 26px">🧒 HỌC SINH CHƠI</button>
@@ -65,10 +67,7 @@ button{background:#2563eb;border-color:#1e40af}
   <div class="card"><h2>🧒 Học sinh chơi</h2>
    <p class="small">Đây là giao diện riêng của học sinh: nhập mã game giáo viên cho, chọn trò chơi, chọn lớp và chọn đúng tên mình.</p>
    <input id="code" placeholder="Mã game giáo viên cho, ví dụ: ABC123" style="text-transform:uppercase;font-size:20px;text-align:center">
-   <button onclick="joinGame()" style="font-size:18px">▶ Vào chơi ngay</button><p id="msg"></p></div>
-  <div class="card"><h2>🎲 Chọn trò chơi</h2>
-   <p class="small">Các trò chơi trong thư mục <b>games/</b> dùng chung ngân hàng câu hỏi của giáo viên. Giáo viên úp game mới vào thư mục đó là ở đây tự hiện thêm.</p>
-   <div class="grid" id="gameFolder"><p class="small">Đang đọc thư mục trò chơi...</p></div></div>
+   <button onclick="joinGame()" style="font-size:18px">▶ Vào chơi ngay</button><p id="msg"></p></div></div>
  </div>
 
  <div id="teacherHome" class="hidden">
@@ -348,19 +347,20 @@ function needLogin(dest){if(me){show('teacher');tab(dest);return}setMode('teache
  $('gvLogin').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('u').focus(),500)}
 /* Thư mục trò chơi games/: tự đọc danh sách file .html trên GitHub */
 const REPO='utlan1-hash/gametoan';
-function prettyName(f){return f.replace(/\.html$/i,'').split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ')}
-const GAME_ICONS={'do-min':'💣','lat-the-tri-nho':'🃏'};
+function prettyName(f){return f.replace(/\.html$/i,'').split(/[-_]/).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ')}
+const GAME_ICONS={'do-min':'💣','lat-the-tri-nho':'🃏','Rubik_Goi_Ten_Hoc_Sinh':'🧩'};
 async function loadGameFolder(){const box=$('gameFolder');let files=[];
- try{const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/games');
-  if(r.ok)files=(await r.json()).filter(f=>f.type==='file'&&/\.html$/i.test(f.name)).map(f=>f.name)}catch(e){}
- if(!files.length)files=['do-min.html','lat-the-tri-nho.html'];
- box.innerHTML=files.map(f=>{const key=f.replace(/\.html$/i,'');
-  return `<div class="card" style="margin:0"><h3>${GAME_ICONS[key]||'🎮'} ${prettyName(f)}</h3>
-  <button onclick="playGameFile('${f}')">▶ Chơi game này</button></div>`}).join('')}
+ for(const dir of ['games','game']){
+  try{const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+dir+'?t='+Date.now(),{cache:'no-store'});
+   if(r.ok){const list=(await r.json()).filter(f=>f.type==='file'&&/\.html$/i.test(f.name)).map(f=>dir+'/'+f.name);
+    if(list.length){files=list;break}}}catch(e){}}
+ if(!files.length)files=['games/do-min.html','games/lat-the-tri-nho.html','games/Rubik_Goi_Ten_Hoc_Sinh.html'];
+ box.innerHTML=files.map(f=>{const name=f.split('/').pop(),key=name.replace(/\.html$/i,'');
+  return '<div class="gamecard"><div class="gic">'+(GAME_ICONS[key]||'🎮')+'</div><h3>'+prettyName(name)+'</h3><button onclick="playGameFile(\''+f+'\')">▶ Chơi ngay</button></div>'}).join('')}
 function playGameFile(f){const code=$('code').value.trim().toUpperCase();
  if(!code){$('msg').innerHTML='<span class="err">Nhập mã game của giáo viên ở ô phía trên trước nhé.</span>';
   window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>$('code').focus(),500);return}
- localStorage.setItem('gameCode',code);location.href='games/'+f+'?code='+encodeURIComponent(code)}
+ localStorage.setItem('gameCode',code);location.href=f+'?code='+encodeURIComponent(code)}
 loadGameFolder();if(new URLSearchParams(location.search).get('admin')!=='1'){var at=document.getElementById('adminTab');if(at)at.style.display='none'}
 setMode(new URLSearchParams(location.search).get('gv')?'teacher':(localStorage.getItem('homeMode')||'student'));
 </script></body></html>
