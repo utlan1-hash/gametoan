@@ -38,6 +38,22 @@ button{background:#2563eb;border-color:#1e40af}
 .gamecard{background:linear-gradient(145deg,#fff,#eaf1ff);border:1px solid #dbeafe;border-radius:20px;padding:20px;box-shadow:0 10px 26px rgba(37,99,235,.12);text-align:center}
 .gamecard .gic{font-size:54px}.gamecard h3{margin:8px 0;color:#0f172a}
 @media(max-width:800px){.hero2{grid-template-columns:1fr}.hero2 h1{font-size:40px}.playcards{grid-template-columns:1fr}.cubes{font-size:76px}}
+
+body{background:#f6f8ff!important;color:#14213d!important}.wrap{max-width:1180px}
+.card{box-shadow:0 10px 30px rgba(37,99,235,.10);border:1px solid #e2e8f0}
+button{background:#2563eb;border-color:#1e40af}
+.hero2{display:grid;grid-template-columns:1.15fr .85fr;gap:34px;align-items:center;padding:38px 6px 10px}
+.hero2 h1{text-align:left;font-size:56px;line-height:1.04;margin:0 0 14px;color:#0f172a;text-shadow:none}
+.hero2 h1 span{color:#2563eb}.hero2 .sub{font-size:18px;color:#475569;line-height:1.55}
+.playcards{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}.playcards .card{margin:0}
+.cubes{font-size:110px;text-align:center;line-height:1.15}
+.toolbar{background:#fff}.toolbar button{background:#eef4ff;color:#1d4ed8;border-color:#bfdbfe}
+.toolbar button.auth{background:#2563eb;color:#fff}
+#gamesSection{margin:18px 0}
+#gameFolder{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.gamecard{background:linear-gradient(145deg,#fff,#eaf1ff);border:1px solid #dbeafe;border-radius:20px;padding:20px;box-shadow:0 10px 26px rgba(37,99,235,.12);text-align:center}
+.gamecard .gic{font-size:54px}.gamecard h3{margin:8px 0;color:#0f172a}
+@media(max-width:800px){.hero2{grid-template-columns:1fr}.hero2 h1{font-size:40px}.playcards{grid-template-columns:1fr}.cubes{font-size:76px}}
 </style></head><body><header class="toolbar"><div class="brand">🎮 Game Ôn Tập</div><nav>
 <button onclick="needLogin('sets')">📚 Tạo ngân hàng câu hỏi</button>
 <button onclick="needLogin('classes')">🏫 Tạo lớp học</button>
@@ -45,7 +61,7 @@ button{background:#2563eb;border-color:#1e40af}
 <button onclick="needLogin('results')">🏆 Kết quả học sinh</button>
 <button onclick="needLogin('settings')">⚙️ Cài đặt game</button>
 <button onclick="needLogin('settings')">🔗 Áp dụng &amp; mở trò chơi</button>
-</nav><button class="auth" onclick="show('home');setMode('teacher');document.getElementById('gvLogin').scrollIntoView({behavior:'smooth'})">Giáo viên đăng nhập / đăng ký</button></header><div class="wrap">
+</nav><button class="auth" id="authBtn" onclick="authClick()">Giáo viên đăng nhập / đăng ký</button><button id="logoutBtn" class="hidden" onclick="logout()">Đăng xuất</button></header><div class="wrap">
 <div class="hero2" id="hero"><div>
 <p style="font-weight:800;color:#2563eb;margin:0">💣 GAME ÔN TẬP · BÃI MÌN KIẾN THỨC</p>
 <h1>Trả lời nhanh,<br><span>ghi điểm lớn</span></h1>
@@ -125,6 +141,9 @@ button{background:#2563eb;border-color:#1e40af}
 
  <div id="tab-settings" class="hidden"><h3>Cài đặt game</h3>
   <label>Bộ câu hỏi áp vào game</label><select id="activeSet"></select>
+  <label>Chỉ định game cho học sinh</label><select id="assignedGame" onchange="updateStudentLink()"></select>
+  <label>Link gửi học sinh (mở là vào thẳng game đã ấn định, mã có sẵn)</label><input id="studentLink" readonly>
+  <button type="button" class="alt" onclick="copyStudentLink()">📋 Sao chép link cho học sinh</button>
   <label>Điểm cộng khi đúng</label><input id="ptsC" type="number">
   <label>Điểm trừ khi sai</label><input id="ptsW" type="number">
   <label>Lớp được chơi (ghi tên lớp cách nhau dấu phẩy; để trống = mọi lớp và chơi tự do)</label><input id="allowed" placeholder="Ví dụ: 6A1, 6A2">
@@ -175,10 +194,10 @@ async function login(){const u=cleanU($('u').value),p=$('p').value;const doc=awa
  me={username:u,...t};if(t.mustChange){show('changePass');return}openTeacher()}
 async function doChangePass(){const a=$('np1').value,b=$('np2').value;if(a.length<6||a!==b){$('cmsg').innerHTML='<span class="err">Mật khẩu mới từ 6 kí tự và hai ô phải giống nhau.</span>';return}
  const salt=code6()+code6();await db.collection('teachers').doc(me.username).update({salt,passHash:await hash(salt+a),mustChange:false});me.mustChange=false;openTeacher()}
-function logout(){me=null;myData=null;show('home')}
+function logout(){me=null;myData=null;updateAuth();show('home');loadGameFolder()}
 async function openTeacher(){const d=await db.collection('teacherData').doc(me.username).get();myData=d.exists?d.data():blankData();
  $('tHello').textContent='Xin chào '+me.displayName;$('tCode').textContent=me.gameCode;
- $('adminTab').classList.toggle('hidden',me.username!=='admin');show('teacher');renderAll()}
+ $('adminTab').classList.toggle('hidden',me.username!=='admin');updateAuth();show('home');renderAll();loadGameFolder()}
 async function saveData(){await db.collection('teacherData').doc(me.username).set(myData)}
 function renderAll(){renderSets();renderClasses();renderResults();renderSettings();if(window.MathJax)MathJax.typesetPromise()}
 function renderSets(){$('setList').innerHTML=myData.sets.map(s=>`<p><button class="${curSet===s.id?'':'ghost'}" onclick="curSet=${s.id};renderSets()">${s.name} (${s.questions.length} câu)${myData.activeSetId===s.id?' ⭐ đang áp vào game':''}</button><button class="danger" onclick="delSet(${s.id})">Xóa bộ</button></p>`).join('')||'<p>Chưa có bộ câu hỏi nào.</p>';
@@ -246,10 +265,10 @@ function renderResults(){$('resultList').innerHTML=myData.results.length?'<table
 async function clearResults(){if(!confirm('Xóa tất cả kết quả?'))return;myData.results=[];await saveData();renderAll()}
 function renderSettings(){const s=myData.settings;$('ptsC').value=s.pointsCorrect;$('ptsW').value=s.pointsWrong;$('allowed').value=(s.allowedClasses||[]).join(', ');
  $('music').value=s.musicTrack;$('musicOn').checked=s.musicEnabled;$('vol').value=s.musicVolume;$('sfxOn').checked=s.sfxEnabled;
- $('smsg').textContent=myData.published?'Game đang MỞ cho học sinh. Mã game: '+me.gameCode:'Game đang đóng.'}
+ loadAssignedGames();$('smsg').textContent=myData.published?'Game đang MỞ cho học sinh. Mã game: '+me.gameCode:'Game đang đóng.'}
 async function saveSettings(open){myData.activeSetId=Number($('activeSet').value)||null;
  myData.settings={pointsCorrect:Number($('ptsC').value)||10,pointsWrong:Number($('ptsW').value)||0,
- allowedClasses:$('allowed').value.split(',').map(x=>x.trim()).filter(Boolean),
+ allowedClasses:$('allowed').value.split(',').map(x=>x.trim()).filter(Boolean),assignedGame:$('assignedGame').value,
  musicTrack:$('music').value,musicEnabled:$('musicOn').checked,musicVolume:Number($('vol').value)||50,sfxEnabled:$('sfxOn').checked};
  myData.published=open;await saveData();renderAll();$('smsg').innerHTML=open?'<span class="ok">Đã áp bộ câu hỏi và MỞ game. Gửi mã '+me.gameCode+' cho học sinh.</span>':'Đã đóng game.'}
 async function sendSupport(){const u=cleanU($('fu').value);if(!u)return;
@@ -272,7 +291,7 @@ async function joinGame(){const code=$('code').value.trim().toUpperCase();const 
  if(!data||!data.published){$('msg').innerHTML='<span class="err">Giáo viên chưa mở game.</span>';return}
  const set=data.sets.find(s=>s.id===data.activeSetId);
  if(!set||!set.questions.length){$('msg').innerHTML='<span class="err">Bộ câu hỏi chưa có câu nào.</span>';return}
- game={username,teacherName:t.displayName,data,set};
+ game={username,teacherName:t.displayName,data,set,assignedGame:(new URLSearchParams(location.search).get('game')||data.settings.assignedGame||'')};
  $('stTitle').textContent='Game của '+t.displayName+' — '+set.name;
  const allowed=data.settings.allowedClasses||[];
  const classes=data.classes.filter(c=>!allowed.length||allowed.includes(c.name));
@@ -293,6 +312,7 @@ function startPlay(){const className=$('stClass').value;let name=$('stName').val
   if(name.length<2){$('stmsg').innerHTML='<span class="err">Hãy nhập tên của em.</span>';return}
   if(BAD.some(w=>name.toLowerCase().includes(w))){$('stmsg').innerHTML='<span class="err">Tên không phù hợp, hãy nhập tên thật của em.</span>';return}}
  if(!name){$('stmsg').innerHTML='<span class="err">Hãy chọn tên của em trong danh sách.</span>';return}
+ if(game.assignedGame&&!/do-min\.html$/i.test(game.assignedGame)){location.href=game.assignedGame+'?code='+encodeURIComponent($('code').value.trim().toUpperCase())+'&class='+encodeURIComponent(className||'')+'&name='+encodeURIComponent(name);return}
  const qs=shuffle(game.set.questions).map(q=>{const idx=q.type==='order'?shuffle(q.options.map((_,i)=>i)):shuffle(q.options.map((_,i)=>i));
   return{...q,correctOrder:q.options,options:idx.map(i=>q.options[i]),correctIndexes:(q.correctIndexes||[]).map(i=>idx.indexOf(i))}});
  playState={name,className:className||'Tự do',qs,i:0,score:0,correct:0,start:Date.now(),picked:[],order:[]};
@@ -342,25 +362,46 @@ function setMode(m){$('studentHome').classList.toggle('hidden',m!=='student');
  $('modeStudent').className=m==='student'?'':'ghost';
  $('modeTeacher').className=m==='teacher'?'':'ghost';
  localStorage.setItem('homeMode',m)}
+function updateAuth(){const b=$('authBtn');if(me){b.textContent='👩‍🏫 '+(me.displayName||me.username)+' ('+me.username+')';$('logoutBtn').classList.remove('hidden')}else{b.textContent='Giáo viên đăng nhập / đăng ký';$('logoutBtn').classList.add('hidden')}}
+function authClick(){if(me){show('home');window.scrollTo({top:0,behavior:'smooth'});return}show('home');setMode('teacher');document.getElementById('gvLogin').scrollIntoView({behavior:'smooth'})}
+async function loadAssignedGames(){const sel=$('assignedGame');if(!sel)return;const files=(await listGameFiles()).filter(f=>!isTeacherOnly(f));
+ const cur=myData&&myData.settings?myData.settings.assignedGame:'';
+ sel.innerHTML='<option value="">Học sinh tự chọn game ở trang chủ</option>'+files.map(f=>'<option value="'+f+'"'+(f===cur?' selected':'')+'>'+prettyName(f.split('/').pop())+'</option>').join('');
+ updateStudentLink()}
+function updateStudentLink(){const g=$('assignedGame')?$('assignedGame').value:'';const base=location.href.split('?')[0].split('#')[0];
+ $('studentLink').value=base+'?code='+(me?me.gameCode:'')+(g?'&game='+encodeURIComponent(g):'')}
+function copyStudentLink(){updateStudentLink();navigator.clipboard.writeText($('studentLink').value);$('smsg').innerHTML='<span class="ok">Đã sao chép link cho học sinh.</span>'}
 function needLogin(dest){if(me){show('teacher');tab(dest);return}setMode('teacher');
  $('gvmsg').innerHTML='<span class="err">Giáo viên đăng nhập / đăng ký ở mục cuối trang này trước nhé.</span>';
  $('gvLogin').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('u').focus(),500)}
 /* Thư mục trò chơi games/: tự đọc danh sách file .html trên GitHub */
 const REPO='utlan1-hash/gametoan';
 function prettyName(f){return f.replace(/\.html$/i,'').split(/[-_]/).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ')}
-const GAME_ICONS={'do-min':'💣','lat-the-tri-nho':'🃏','Rubik_Goi_Ten_Hoc_Sinh':'🧩'};
-async function loadGameFolder(){const box=$('gameFolder');let files=[];
- for(const dir of ['games','game']){
-  try{const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+dir+'?t='+Date.now(),{cache:'no-store'});
-   if(r.ok){const list=(await r.json()).filter(f=>f.type==='file'&&/\.html$/i.test(f.name)).map(f=>dir+'/'+f.name);
-    if(list.length){files=list;break}}}catch(e){}}
+const GAME_ICONS={'do-min':'💣','lat-the-tri-nho':'🃏','Rubik_Goi_Ten_Hoc_Sinh':'🧩','Rubik_Goi_Ten_Hoc_Sinh':'🧩'};
+function isTeacherOnly(f){return /goi[-_ ]?ten|gọi tên|diem[-_ ]?danh|quay[-_ ]?so/i.test(f)}
+async function listGameFiles(){let files=[];
+ for(const dir of ['games','game']){try{const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+dir+'?t='+Date.now(),{cache:'no-store'});
+  if(r.ok){const list=(await r.json()).filter(f=>f.type==='file'&&/\.html$/i.test(f.name)).map(f=>dir+'/'+f.name);
+   if(list.length){files=list;break}}}catch(e){}}
  if(!files.length)files=['games/do-min.html','games/lat-the-tri-nho.html','games/Rubik_Goi_Ten_Hoc_Sinh.html'];
- box.innerHTML=files.map(f=>{const name=f.split('/').pop(),key=name.replace(/\.html$/i,'');
-  return '<div class="gamecard"><div class="gic">'+(GAME_ICONS[key]||'🎮')+'</div><h3>'+prettyName(name)+'</h3><button onclick="playGameFile(\''+f+'\')">▶ Chơi ngay</button></div>'}).join('')}
-function playGameFile(f){const code=$('code').value.trim().toUpperCase();
+ return files}
+async function loadGameFolder(){const box=$('gameFolder');if(!box)return;const files=await listGameFiles();
+ const visible=files.filter(f=>me||!isTeacherOnly(f));
+ box.innerHTML=visible.length?visible.map(f=>{const name=f.split('/').pop(),key=name.replace(/\.html$/i,'');const gv=isTeacherOnly(f);
+  return '<div class="gamecard"><div class="gic">'+(GAME_ICONS[key]||'🎮')+'</div><h3>'+prettyName(name)+'</h3>'+(gv?'<p class="small" style="color:#b45309;font-weight:700">👩‍🏫 Chỉ giáo viên sử dụng</p>':'')+'<button onclick="playGameFile(\''+f+'\')">'+(gv?'▶ Mở cho giáo viên':'▶ Chơi ngay')+'</button></div>'}).join(''):'<p class="small">Chưa có trò chơi nào.</p>'}
+function playGameFile(f){if(isTeacherOnly(f)&&!me){alert('Game gọi tên chỉ giáo viên sử dụng. Giáo viên hãy đăng nhập trước.');return}const code=$('code').value.trim().toUpperCase();
  if(!code){$('msg').innerHTML='<span class="err">Nhập mã game của giáo viên ở ô phía trên trước nhé.</span>';
   window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>$('code').focus(),500);return}
  localStorage.setItem('gameCode',code);location.href=f+'?code='+encodeURIComponent(code)}
-loadGameFolder();if(new URLSearchParams(location.search).get('admin')!=='1'){var at=document.getElementById('adminTab');if(at)at.style.display='none'}
+loadGameFolder();
+(async function(){const q=new URLSearchParams(location.search);const c=(q.get('code')||'').toUpperCase();if(!c)return;
+ $('code').value=c;localStorage.setItem('gameCode',c);
+ let g=q.get('game')||'';
+ if(!g){try{const cd=await db.collection('gameCodes').doc(c).get();
+   if(cd.exists){const td=await db.collection('teacherData').doc(cd.data().username).get();
+    if(td.exists)g=(td.data().settings||{}).assignedGame||''}}catch(e){}}
+ if(g&&isTeacherOnly(g)){alert('Game gọi tên chỉ giáo viên sử dụng.');return}
+ if(g&&!/do-min\.html$/i.test(g)){location.replace(g+'?code='+encodeURIComponent(c));return}
+ setMode('student');joinGame()})();if(new URLSearchParams(location.search).get('admin')!=='1'){var at=document.getElementById('adminTab');if(at)at.style.display='none'}
 setMode(new URLSearchParams(location.search).get('gv')?'teacher':(localStorage.getItem('homeMode')||'student'));
 </script></body></html>
