@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dò Mìn — Chơi Offline</title>
+  <title>Dò Mìn</title>
   <script type="module" crossorigin>var Ut=Object.defineProperty;var Wt=(a,s,o)=>s in a?Ut(a,s,{enumerable:!0,configurable:!0,writable:!0,value:o}):a[s]=o;var _e=(a,s,o)=>Wt(a,typeof s!="symbol"?s+"":s,o);function _mergeNamespaces(a,s){for(var o=0;o<s.length;o++){const u=s[o];if(typeof u!="string"&&!Array.isArray(u)){for(const E in u)if(E!=="default"&&!(E in a)){const C=Object.getOwnPropertyDescriptor(u,E);C&&Object.defineProperty(a,E,C.get?C:{enumerable:!0,get:()=>u[E]})}}}return Object.freeze(Object.defineProperty(a,Symbol.toStringTag,{value:"Module"}))}(function(){const s=document.createElement("link").relList;if(s&&s.supports&&s.supports("modulepreload"))return;for(const E of document.querySelectorAll('link[rel="modulepreload"]'))u(E);new MutationObserver(E=>{for(const C of E)if(C.type==="childList")for(const M of C.addedNodes)M.tagName==="LINK"&&M.rel==="modulepreload"&&u(M)}).observe(document,{childList:!0,subtree:!0});function o(E){const C={};return E.integrity&&(C.integrity=E.integrity),E.referrerPolicy&&(C.referrerPolicy=E.referrerPolicy),E.crossOrigin==="use-credentials"?C.credentials="include":E.crossOrigin==="anonymous"?C.credentials="omit":C.credentials="same-origin",C}function u(E){if(E.ep)return;E.ep=!0;const C=o(E);fetch(E.href,C)}})();var commonjsGlobal=typeof globalThis<"u"?globalThis:typeof window<"u"?window:typeof global<"u"?global:typeof self<"u"?self:{};function getDefaultExportFromCjs(a){return a&&a.__esModule&&Object.prototype.hasOwnProperty.call(a,"default")?a.default:a}var jsxRuntime={exports:{}},reactJsxRuntime_production={};/**
  * @license React
  * react-jsx-runtime.production.js
@@ -603,7 +603,10 @@ document.addEventListener('click',function(e){
  if(!pad)return;
  var qtext=(document.querySelector('.ms-question-text')||{}).innerText||'';
  var special=/Chọn tất cả đáp án đúng|Điền đáp án đúng|Chọn thứ tự đúng/.test(qtext);
- setTimeout(function(){
+ var tries=0;var iv=setInterval(function(){
+  if(!pad.classList.contains('correct')&&!pad.classList.contains('wrong')){
+   if(++tries>25)clearInterval(iv);return}
+  clearInterval(iv);
   var ok=pad.classList.contains('correct');
   if(ok&&special){
    mines.style.display='block';
@@ -616,7 +619,7 @@ document.addEventListener('click',function(e){
    banner.style.display='block';
    setTimeout(function(){banner.style.display='none'},1200);
   }
- },450);
+ },150);
 },true);
 })();
 </script>
@@ -668,7 +671,7 @@ function boom(){
  var src=AC.createBufferSource();src.buffer=buf;
  var f=AC.createBiquadFilter();f.type='lowpass';
  f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(60,t+.65);
- var g=AC.createGain();g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.7);
+ var g=AC.createGain();g.gain.setValueAtTime(1.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.7);
  src.connect(f);f.connect(g);g.connect(master);src.start(t);
  var o=AC.createOscillator(),og=AC.createGain();o.type='sine';
  o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(38,t+.6);
@@ -682,10 +685,11 @@ document.addEventListener('click',function(e){
   muted=!muted;if(master)master.gain.value=muted?0:1;
  }
  var pad=e.target.closest?e.target.closest('.ms-pad.answer'):null;
- if(pad)setTimeout(function(){
-  if(pad.classList.contains('correct'))cheer();
-  else if(pad.classList.contains('wrong'))boom();
- },450);
+ if(pad){var tries=0;var iv=setInterval(function(){
+  if(pad.classList.contains('correct')){clearInterval(iv);cheer()}
+  else if(pad.classList.contains('wrong')){clearInterval(iv);boom()}
+  else if(++tries>25)clearInterval(iv);
+ },150)}
 },true);
 })();
 </script>
