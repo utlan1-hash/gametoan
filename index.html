@@ -145,9 +145,8 @@ button{background:#2563eb;border-color:#1e40af}
   <label>Nhạc nền</label><select id="music"><option value="adventure">Phiêu lưu</option><option value="playful">Vui nhộn</option><option value="chill">Nhẹ nhàng</option><option value="arcade">Arcade</option></select>
   <div style="border:2px dashed #93c5fd;border-radius:14px;padding:12px;margin:8px 0;background:#eff6ff">
   <b>🎵 Nhạc dùng chung cho tất cả giáo viên</b>
-  <p class="small">Tải file nhạc lên hệ thống (mp3, wav, ogg, m4a). Tải xong, bản nhạc hiện trong ô <b>Nhạc nền</b> của <b>mọi giáo viên</b> để cùng chọn dùng.</p>
-  <input type="file" id="musicFiles" accept="audio/*,.mp3,.wav,.ogg,.m4a" multiple>
-  <button class="alt" onclick="uploadMusic()">⬆ Tải nhạc lên</button><p id="mmsg"></p>
+  <p class="small">Đưa file nhạc (mp3, wav, ogg, m4a) vào thư mục <b>music</b> trong kho GitHub <b>gametoan</b> giống thư mục games. Hệ thống tự nhận, bản nhạc hiện trong ô <b>Nhạc nền</b> của <b>mọi giáo viên</b> để cùng chọn dùng, không cần sửa trang này.</p>
+  <p id="mmsg"></p><button class="alt" onclick="loadSharedMusic()">🔄 Tải lại danh sách nhạc</button>
   <div id="myMusicList"></div></div>
   <label><input type="checkbox" id="musicOn" style="width:auto"> Bật nhạc nền</label>
   <label>Âm lượng nhạc (0–100)</label><input id="vol" type="number" min="0" max="100">
@@ -399,7 +398,7 @@ function renderMyMusic(){const sel=$('music'),box=$('myMusicList');if(!sel||!myD
  if(box)box.innerHTML=(window.__sharedMusic||[]).map((m,i)=>`<p>🎵 <b>${esc(m.name)}</b> <span class="small">(dùng chung${m.by?' · '+esc(m.by):''})</span>
   <audio controls preload="none" src="${esc(m.url)}" style="height:34px;vertical-align:middle"></audio>
   <button class="ghost" onclick="pickSharedMusic(${i})">Chọn làm nhạc nền</button>
-  ${(me&&(me.username==='admin'||m.by===me.username))?`<button class="danger" onclick="delSharedMusic(${i})">Xóa khỏi hệ thống</button>`:''}</p>`).join('')
+  ${(!m.gh&&me&&(me.username==='admin'||m.by===me.username))?`<button class="danger" onclick="delSharedMusic(${i})">Xóa khỏi hệ thống</button>`:''}</p>`).join('')
   +(myData.customMusic||[]).map((m,i)=>`<p>🎵 <b>${esc(m.name)}</b>
   <audio controls preload="none" src="${esc(m.url)}" style="height:34px;vertical-align:middle"></audio>
   <button class="ghost" onclick="pickMyMusic(${i})">Chọn làm nhạc nền</button>
@@ -427,9 +426,14 @@ async function delMyMusic(i){const m=(myData.customMusic||[])[i];if(!m||!confirm
  await saveData();renderSettings()}
 
 /* Thư viện nhạc dùng chung cho mọi giáo viên */
-async function loadSharedMusic(){try{const d=await db.collection('systemData').doc('sharedMusic').get();
- window.__sharedMusic=d.exists?(d.data().tracks||[]):[]}catch(e){window.__sharedMusic=window.__sharedMusic||[]}
- renderMyMusic()}
+async function loadSharedMusic(){let tracks=[];
+ try{const r=await fetch('https://api.github.com/repos/utlan1-hash/gametoan/contents/music');
+  if(r.ok){const files=await r.json();
+   tracks=files.filter(f=>f.type==='file'&&/\.(mp3|wav|ogg|m4a)$/i.test(f.name))
+    .map(f=>({name:f.name.replace(/\.[^.]+$/,''),url:'https://utlan1-hash.github.io/gametoan/music/'+encodeURIComponent(f.name),by:'hệ thống',gh:true}))}}catch(e){}
+ try{const d=await db.collection('systemData').doc('sharedMusic').get();
+  if(d.exists)tracks=tracks.concat(d.data().tracks||[])}catch(e){}
+ window.__sharedMusic=tracks;renderMyMusic()}
 async function addSharedMusic(track){const ref=db.collection('systemData').doc('sharedMusic');
  const d=await ref.get();const tracks=d.exists?(d.data().tracks||[]):[];
  tracks.push(track);await ref.set({tracks});window.__sharedMusic=tracks}
