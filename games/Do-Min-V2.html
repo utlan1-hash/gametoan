@@ -488,7 +488,7 @@ var tdoc=getDoc('teachers/'+encodeURIComponent(username));
 if(!td){box('<h1>💣 Dò Mìn</h1><p style="color:#dc2626;font-weight:700">Không đọc được dữ liệu giáo viên.</p>');return}
 var data=fieldsToJs(td),teacher=tdoc?fieldsToJs(tdoc):{};
 if(!data.published){box('<h1>💣 Dò Mìn</h1><p style="color:#dc2626;font-weight:700">Giáo viên chưa mở game.</p>');return}
-var wantSet=Number(new URLSearchParams(location.search).get('set'));var set=(data.sets||[]).find(function(x){return x.id===wantSet})||(data.sets||[]).find(function(x){return x.id===data.activeSetId});
+var set=(data.sets||[]).find(function(x){return x.id===data.activeSetId});
 if(!set||!set.questions||!set.questions.length){box('<h1>💣 Dò Mìn</h1><p style="color:#dc2626;font-weight:700">Bộ câu hỏi chưa có câu nào.</p>');return}
 var pool=[];set.questions.forEach(function(x){(x.options||[]).forEach(function(o){pool.push(o)})});
 function ans(t,ok){return{text:String(t),image:'',isCorrect:!!ok}}
@@ -691,67 +691,5 @@ document.addEventListener('click',function(e){
   else if(++tries>25)clearInterval(iv);
  },150)}
 },true);
-})();
-</script>
-
-<script>
-(function(){
-var API='https://firestore.googleapis.com/v1/projects/edu-game-hub-43fac/databases/(default)/documents/';
-function getDoc(p){try{var x=new XMLHttpRequest();x.open('GET',API+p,false);x.send();if(x.status!==200)return null;return JSON.parse(x.responseText).fields||null}catch(e){return null}}
-function fv(v){if(!v)return null;if('stringValue'in v)return v.stringValue;if('integerValue'in v)return Number(v.integerValue);if('doubleValue'in v)return v.doubleValue;if('booleanValue'in v)return v.booleanValue;if('nullValue'in v)return null;if('arrayValue'in v)return(v.arrayValue.values||[]).map(fv);if('mapValue'in v)return f2j(v.mapValue.fields||{});return null}
-function f2j(f){var o={};for(var k in f)o[k]=fv(f[k]);return o}
-function toF(v){if(v===null||v===undefined)return{nullValue:null};if(typeof v==='string')return{stringValue:v};if(typeof v==='boolean')return{booleanValue:v};if(typeof v==='number')return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};if(Array.isArray(v))return{arrayValue:{values:v.map(toF)}};var f={};for(var k in v)f[k]=toF(v[k]);return{mapValue:{fields:f}}}
-var wrong=0,correct=0,answered=0,stopped=false,startAt=0;
-var player={name:'',className:''};
-var lives=document.createElement('div');
-lives.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9998;background:rgba(20,40,10,.8);color:#fff;font:800 17px "Segoe UI",sans-serif;padding:9px 16px;border-radius:99px;display:none;box-shadow:0 8px 20px rgba(0,0,0,.3)';
-document.body.appendChild(lives);
-function showLives(){lives.style.display='block';
- lives.textContent='❤️'.repeat(Math.max(0,5-wrong))+'🖤'.repeat(Math.min(5,wrong))+'  Sai '+wrong+'/5';}
-document.addEventListener('click',function(e){
- if(e.target.id==='dmStart'){
-  var c=document.getElementById('dmClass'),n=document.getElementById('dmName'),f=document.getElementById('dmFree');
-  player.className=c?c.value:'';
-  player.name=(n&&n.value)||(f?f.value.trim():'');
-  startAt=Date.now();showLives();
- }
- var pad=e.target.closest?e.target.closest('.ms-pad.answer'):null;
- if(!pad||stopped)return;
- var tries=0,iv=setInterval(function(){
-  if(pad.classList.contains('correct')){clearInterval(iv);correct++;answered++}
-  else if(pad.classList.contains('wrong')){clearInterval(iv);wrong++;answered++;showLives();
-   if(wrong>=5&&!stopped){stopped=true;setTimeout(stopGame,1900)}}
-  else if(++tries>25)clearInterval(iv);
- },150);
-},true);
-function saveResult(){
- try{
-  var code=(new URLSearchParams(location.search).get('code')||localStorage.getItem('gameCode')||'').toUpperCase();
-  var cd=getDoc('gameCodes/'+encodeURIComponent(code));if(!cd)return;
-  var username=f2j(cd).username;
-  var td=getDoc('teacherData/'+encodeURIComponent(username));if(!td)return;
-  var data=f2j(td);
-  var wantSet=Number(new URLSearchParams(location.search).get('set'));var set=(data.sets||[]).find(function(x){return x.id===wantSet})||(data.sets||[]).find(function(x){return x.id===data.activeSetId});
-  var st=data.settings||{};
-  data.results=(data.results||[]).concat({name:player.name,className:player.className||'Chơi tự do',
-   game:'Dò Mìn',setName:set?set.name:'',score:correct*(st.pointsCorrect||10)-wrong*(st.pointsWrong||0),
-   correct:correct,total:answered,seconds:Math.round((Date.now()-startAt)/1000),at:Date.now()});
-  var fields={};for(var k in data)fields[k]=toF(data[k]);
-  var x=new XMLHttpRequest();x.open('PATCH',API+'teacherData/'+encodeURIComponent(username),true);
-  x.setRequestHeader('Content-Type','application/json');x.send(JSON.stringify({fields:fields}));
- }catch(e){}
-}
-function stopGame(){
- saveResult();
- var ov=document.createElement('div');
- ov.style.cssText='position:fixed;inset:0;background:rgba(30,10,10,.72);z-index:10000;display:flex;align-items:center;justify-content:center;font-family:"Segoe UI",system-ui,sans-serif;padding:16px';
- ov.innerHTML='<div style="background:#fff;border-radius:26px;padding:32px;max-width:480px;width:100%;text-align:center;box-shadow:0 18px 40px rgba(0,0,0,.4);color:#1e1b4b">'
- +'<div style="font-size:64px">💥</div>'
- +'<h1 style="margin:6px 0">Dừng cuộc chơi!</h1>'
- +'<p style="font-size:18px;margin:8px 0">Em đã trả lời sai <b>5 lượt</b> nên phải dừng tại đây.</p>'
- +'<p style="font-size:18px;margin:8px 0">✅ Đúng <b>'+correct+'</b> câu &nbsp;•&nbsp; ❌ Sai <b>'+wrong+'</b> câu<br>Đã chơi '+answered+' câu</p>'
- +'<button onclick="location.reload()" style="background:#2563eb;color:#fff;border:0;border-radius:16px;padding:14px 28px;font:inherit;font-weight:900;font-size:18px;cursor:pointer;box-shadow:0 6px 0 #1e3a8a;margin-top:10px">🔄 Chơi lại</button></div>';
- document.body.appendChild(ov);
-}
 })();
 </script>
