@@ -138,7 +138,7 @@ button{background:#2563eb;border-color:#1e40af}
  <div id="tab-results" class="hidden"><h3>Kết quả học sinh</h3><div id="resultList"></div><button class="danger" onclick="clearResults()">Xóa tất cả kết quả</button></div>
 
  <div id="tab-settings" class="hidden"><h3>Cài đặt game</h3>
-  <label>Bộ câu hỏi áp vào game</label><select id="activeSet"></select>
+  <label>Bộ câu hỏi áp vào game (tích chọn nhiều bộ cùng lúc, câu hỏi của các bộ sẽ trộn chung)</label><div id="activeSets" style="border:2px solid #bfdbfe;border-radius:12px;padding:10px;background:#eff6ff"></div><p class="small" id="activeSetsInfo"></p>
   <label>Điểm cộng khi đúng</label><input id="ptsC" type="number">
   <label>Điểm trừ khi sai</label><input id="ptsW" type="number">
   <label>Lớp được chơi (ghi tên lớp cách nhau dấu phẩy; để trống = mọi lớp và chơi tự do)</label><input id="allowed" placeholder="Ví dụ: 6A1, 6A2">
@@ -183,7 +183,8 @@ function tab(t){['sets','classes','results','settings','admin'].forEach(x=>$('ta
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const cleanU=s=>s.trim().toLowerCase().replace(/[^a-z0-9_.-]/g,'');
 function code6(){return Math.random().toString(36).slice(2,8).toUpperCase()}
-function blankData(){return{sets:[],classes:[],results:[],activeSetId:null,published:false,gameAssignments:[],settings:{pointsCorrect:10,pointsWrong:5,allowedClasses:[],musicTrack:'arcade',musicEnabled:true,musicVolume:50,sfxEnabled:true}}}
+function appliedIds(d){d=d||myData;if(d.activeSetIds&&d.activeSetIds.length)return d.activeSetIds.map(Number);return d.activeSetId?[Number(d.activeSetId)]:[]}
+function blankData(){return{sets:[],classes:[],results:[],activeSetId:null,activeSetIds:[],published:false,gameAssignments:[],settings:{pointsCorrect:10,pointsWrong:5,allowedClasses:[],musicTrack:'arcade',musicEnabled:true,musicVolume:50,sfxEnabled:true}}}
 async function register(){const u=cleanU($('u').value),p=$('p').value,dn=$('dn').value.trim();
  if(u.length<3||p.length<6||!dn){$('msg').innerHTML='<span class="err">Điền tên tài khoản (từ 3 kí tự), mật khẩu (từ 6 kí tự) và tên hiển thị.</span>';return}
  const ref=db.collection('teachers').doc(u);if((await ref.get()).exists){$('msg').innerHTML='<span class="err">Tài khoản này đã có người dùng, hãy chọn tên khác hoặc đăng nhập.</span>';return}
@@ -204,11 +205,16 @@ async function openTeacher(stayHome){const d=await db.collection('teacherData').
  $('adminTab').classList.toggle('hidden',me.username!=='admin');saveSession();updateAuthUI();if(!stayHome)show('teacher');renderAll()}
 async function saveData(){await db.collection('teacherData').doc(me.username).set(myData)}
 function renderAll(){renderSets();renderClasses();renderResults();renderSettings();renderAssignments();if(window.MathJax)MathJax.typesetPromise()}
-function renderSets(){$('setList').innerHTML=myData.sets.map(s=>`<p><button class="${curSet===s.id?'':'ghost'}" onclick="curSet=${s.id};renderSets()">${s.name} (${s.questions.length} câu)${myData.activeSetId===s.id?' ⭐ đang áp vào game':''}</button><button class="danger" onclick="delSet(${s.id})">Xóa bộ</button></p>`).join('')||'<p>Chưa có bộ câu hỏi nào.</p>';
+function renderSets(){$('setList').innerHTML=myData.sets.map(s=>`<p><button class="${curSet===s.id?'':'ghost'}" onclick="curSet=${s.id};renderSets()">${s.name} (${s.questions.length} câu)${appliedIds().includes(s.id)?' ⭐ đang áp vào game':''}</button><button class="danger" onclick="delSet(${s.id})">Xóa bộ</button></p>`).join('')||'<p>Chưa có bộ câu hỏi nào.</p>';
  if(!curSet&&myData.sets[0])curSet=myData.sets[0].id;
  const s=myData.sets.find(x=>x.id===curSet);
  $('qList').innerHTML=s?renderQCards(s):'';
- $('activeSet').innerHTML=myData.sets.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');if(myData.activeSetId)$('activeSet').value=myData.activeSetId}
+ const ap=appliedIds();
+ $('activeSets').innerHTML=myData.sets.map(s=>`<label style="display:block;font-weight:600;margin:6px 0"><input type="checkbox" class="activeSetCb" value="${s.id}" style="width:auto" ${ap.includes(s.id)?'checked':''} onchange="updActiveInfo()"> ${esc(s.name)} (${s.questions.length} câu)</label>`).join('')||'Chưa có bộ câu hỏi nào.';
+ updActiveInfo()}
+function updActiveInfo(){const ids=[...document.querySelectorAll('.activeSetCb:checked')].map(c=>Number(c.value));
+ const n=myData.sets.filter(x=>ids.includes(x.id)).reduce((a,x)=>a+x.questions.length,0);
+ const el=$('activeSetsInfo');if(el)el.textContent=ids.length?('Đã chọn '+ids.length+' bộ, tổng '+n+' câu sẽ trộn chung trong game.'):'Chưa chọn bộ nào.'}
 async function addSet(){const n=$('newSet').value.trim();if(!n)return;const id=Date.now();myData.sets.push({id,name:n,questions:[]});curSet=id;$('newSet').value='';await saveData();renderAll()}
 async function delSet(id){if(!confirm('Xóa bộ câu hỏi này?'))return;myData.sets=myData.sets.filter(s=>s.id!==id);curSet=null;await saveData();renderAll()}
 async function addQuestion(){const s=myData.sets.find(x=>x.id===curSet);if(!s){alert('Hãy tạo/chọn một bộ câu hỏi trước.');return}
@@ -233,7 +239,7 @@ async function seedMath(){const id=Date.now();const Q=(type,question,options,cor
  Q('single','Số La Mã XXVII là số:',['17','27','37','72'],[1],'XXVII = 27.'),
  Q('multiple','Những khẳng định nào đúng? (chọn tất cả)',['$3<5$','$-2>0$','$\\pi\\approx3{,}14$','$10\\div2=4$'],[0,2],''),
  Q('fill','Hình chữ nhật dài 12 m, rộng 5 m. Diện tích bao nhiêu $m^2$? (chỉ điền số)',['60'],[],'$12\\times5=60\\ m^2$.')]});
- curSet=id;myData.activeSetId=id;await saveData();renderAll();alert('Đã tạo bộ Toán chơi thử 12 câu và áp vào game. Vào Cài đặt game bấm MỞ game.')}
+ curSet=id;myData.activeSetId=id;myData.activeSetIds=[id];await saveData();renderAll();alert('Đã tạo bộ Toán chơi thử 12 câu và áp vào game. Vào Cài đặt game bấm MỞ game.')}
 async function importDocx(){const files=[...$('docx').files];
  if(!files.length){$('dmsg').textContent='Hãy chọn file .docx.';return}
  let all=[];
@@ -266,7 +272,9 @@ async function clearResults(){if(!confirm('Xóa tất cả kết quả?'))return
 function renderSettings(){renderMyMusic();if(!window.__sharedLoaded){window.__sharedLoaded=true;loadSharedMusic()}const s=myData.settings;$('ptsC').value=s.pointsCorrect;$('ptsW').value=s.pointsWrong;$('allowed').value=(s.allowedClasses||[]).join(', ');
  $('music').value=s.musicTrack;$('musicOn').checked=s.musicEnabled;$('vol').value=s.musicVolume;$('sfxOn').checked=s.sfxEnabled;
  $('smsg').textContent=myData.published?'Game đang MỞ cho học sinh. Mã game: '+me.gameCode:'Game đang đóng.'}
-async function saveSettings(open){myData.activeSetId=Number($('activeSet').value)||null;
+async function saveSettings(open){myData.activeSetIds=[...document.querySelectorAll('.activeSetCb:checked')].map(c=>Number(c.value));
+ myData.activeSetId=myData.activeSetIds[0]||null;
+ if(open&&!myData.activeSetIds.length){alert('Hãy tích chọn ít nhất một bộ câu hỏi để áp vào game.');return}
  myData.settings={pointsCorrect:Number($('ptsC').value)||10,pointsWrong:Number($('ptsW').value)||0,
  allowedClasses:$('allowed').value.split(',').map(x=>x.trim()).filter(Boolean),
  musicTrack:$('music').value,musicEnabled:$('musicOn').checked,musicVolume:Number($('vol').value)||50,sfxEnabled:$('sfxOn').checked};
@@ -368,24 +376,24 @@ async function addImported(){const s=myData.sets.find(x=>x.id===curSet);
  idx.forEach(i=>s.questions.push(importPool[i]));await saveData();renderAll();
  $('importPreview').innerHTML='';$('dmsg').innerHTML='<span class="ok">Đã thêm '+idx.length+' câu vào bộ '+esc(s.name)+'.</span>'}
 function previewBulk(){showImportPreview(parseQuestionLines($('bulkText').value.split(/\r?\n/)),'Phần dán')}
-function gameLink(file,setId){return location.origin+location.pathname.replace(/[^/]*$/,'')+file+'?code='+encodeURIComponent(me.gameCode)+'&set='+setId}
+function gameLink(file,setIds){return location.origin+location.pathname.replace(/[^/]*$/,'')+file+'?code='+encodeURIComponent(me.gameCode)+'&sets='+(Array.isArray(setIds)?setIds.join(','):setIds)}
 function renderAssignments(){const box=$('assignList');if(!box||!me||!myData)return;
  if(!GAME_FILES.length){box.innerHTML='Đang đọc danh sách game...';return}
  const as=myData.gameAssignments||[];
  box.innerHTML=GAME_FILES.map((f,i)=>{const a=as.find(x=>x.game===f)||{};
-  const setId=a.setId||myData.activeSetId||(myData.sets[0]&&myData.sets[0].id)||'';
+  const setIds=(a.setIds&&a.setIds.length?a.setIds:(a.setId?[a.setId]:appliedIds())).map(Number);
   return `<div class="assignrow"><b>🎮 ${esc(prettyName(f.split('/').pop()))}</b>
-   <select id="asSet${i}" onchange="updAssignLink(${i})">${myData.sets.map(s=>`<option value="${s.id}" ${String(s.id)===String(setId)?'selected':''}>${esc(s.name)} (${s.questions.length} câu)</option>`).join('')}</select>
+   <span style="display:block;margin:6px 0">${myData.sets.map(s=>`<label style="font-weight:600;margin-right:14px"><input type="checkbox" class="asSet${i}" value="${s.id}" style="width:auto" ${setIds.includes(s.id)?'checked':''} onchange="updAssignLink(${i})"> ${esc(s.name)} (${s.questions.length} câu)</label>`).join('')}</span>
    <label><input type="checkbox" id="asOpen${i}" style="width:auto" ${a.open===false?'':'checked'}> Mở</label>
-   <input id="asLink${i}" readonly value="${setId?esc(gameLink(f,setId)):''}">
+   <input id="asLink${i}" readonly value="${setIds.length?esc(gameLink(f,setIds)):''}">
    <span><button class="ghost" onclick="copyText($('asLink${i}').value)">📋 Chép link</button>
    <button class="alt" onclick="window.open($('asLink${i}').value,'_blank')">▶ Mở thử</button></span></div>`}).join('')
   ||'<p>Chưa có game nào trong thư mục games.</p>'}
-function updAssignLink(i){$('asLink'+i).value=gameLink(GAME_FILES[i],$('asSet'+i).value)}
+function updAssignLink(i){const ids=[...document.querySelectorAll('.asSet'+i+':checked')].map(c=>Number(c.value));$('asLink'+i).value=ids.length?gameLink(GAME_FILES[i],ids):''}
 async function copyText(t){try{await navigator.clipboard.writeText(t);alert('Đã chép link: '+t)}catch(e){prompt('Chép link này:',t)}}
-async function saveAssignments(){myData.gameAssignments=GAME_FILES.map((f,i)=>({game:f,setId:Number($('asSet'+i).value)||null,open:$('asOpen'+i).checked}));
+async function saveAssignments(){myData.gameAssignments=GAME_FILES.map((f,i)=>{const ids=[...document.querySelectorAll('.asSet'+i+':checked')].map(c=>Number(c.value));return{game:f,setIds:ids,setId:ids[0]||null,open:$('asOpen'+i).checked}});
  myData.published=true;await saveData();renderAll();
- $('amsg').innerHTML='<span class="ok">Đã lưu. Mỗi game có link riêng ở trên, chép link gửi cho học sinh là vào thẳng đúng game, đúng bộ câu hỏi.</span>'}
+ $('amsg').innerHTML='<span class="ok">Đã lưu. Mỗi game có link riêng ở trên, chép link gửi cho học sinh là vào thẳng đúng game, đúng các bộ câu hỏi đã tích chọn.</span>'}
 
 
 /* Nhạc riêng giáo viên tải lên */
@@ -465,7 +473,11 @@ async function joinGame(){const code=$('code').value.trim().toUpperCase();const 
  const username=doc.data().username;const t=(await db.collection('teachers').doc(username).get()).data();
  const data=(await db.collection('teacherData').doc(username).get()).data();
  if(!data||!data.published){$('msg').innerHTML='<span class="err">Giáo viên chưa mở game.</span>';return}
- const wantSet=Number(new URLSearchParams(location.search).get('set'));const set=data.sets.find(s=>s.id===wantSet)||data.sets.find(s=>s.id===data.activeSetId);
+ const qp=new URLSearchParams(location.search);
+ const wantIds=(qp.get('sets')||qp.get('set')||'').split(',').map(Number).filter(Boolean);
+ const useIds=wantIds.length?wantIds:appliedIds(data);
+ const useSets=data.sets.filter(s=>useIds.includes(s.id));
+ const set=useSets.length?{name:useSets.map(s=>s.name).join(' + '),questions:useSets.flatMap(s=>s.questions)}:null;
  if(!set||!set.questions.length){$('msg').innerHTML='<span class="err">Bộ câu hỏi chưa có câu nào.</span>';return}
  game={username,teacherName:t.displayName,data,set};
  $('stTitle').textContent='Game của '+t.displayName+' — '+set.name;
