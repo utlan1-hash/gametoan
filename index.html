@@ -3,6 +3,7 @@
 <title>Game Ôn Tập</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script>window.MathJax={tex:{inlineMath:[['$','$']]}};</script>
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
@@ -142,6 +143,12 @@ button{background:#2563eb;border-color:#1e40af}
   <label>Điểm trừ khi sai</label><input id="ptsW" type="number">
   <label>Lớp được chơi (ghi tên lớp cách nhau dấu phẩy; để trống = mọi lớp và chơi tự do)</label><input id="allowed" placeholder="Ví dụ: 6A1, 6A2">
   <label>Nhạc nền</label><select id="music"><option value="adventure">Phiêu lưu</option><option value="playful">Vui nhộn</option><option value="chill">Nhẹ nhàng</option><option value="arcade">Arcade</option></select>
+  <div style="border:2px dashed #93c5fd;border-radius:14px;padding:12px;margin:8px 0;background:#eff6ff">
+  <b>🎵 Nhạc dùng chung cho tất cả giáo viên</b>
+  <p class="small">Tải file nhạc lên hệ thống (mp3, wav, ogg, m4a). Tải xong, bản nhạc hiện trong ô <b>Nhạc nền</b> của <b>mọi giáo viên</b> để cùng chọn dùng.</p>
+  <input type="file" id="musicFiles" accept="audio/*,.mp3,.wav,.ogg,.m4a" multiple>
+  <button class="alt" onclick="uploadMusic()">⬆ Tải nhạc lên</button><p id="mmsg"></p>
+  <div id="myMusicList"></div></div>
   <label><input type="checkbox" id="musicOn" style="width:auto"> Bật nhạc nền</label>
   <label>Âm lượng nhạc (0–100)</label><input id="vol" type="number" min="0" max="100">
   <label><input type="checkbox" id="sfxOn" style="width:auto"> Bật hiệu ứng âm thanh</label><br>
@@ -257,7 +264,7 @@ async function saveNames(){const r=previewNames();const c=myData.classes.find(x=
 function renderResults(){$('resultList').innerHTML=myData.results.length?'<table><tr><th>Học sinh</th><th>Lớp</th><th>Điểm</th><th>Đúng</th><th>Thời gian</th><th>Lúc</th></tr>'+
  [...myData.results].reverse().map(r=>`<tr><td>${r.name}</td><td>${r.className}</td><td>${r.score}</td><td>${r.correct}/${r.total}</td><td>${r.seconds}s</td><td>${new Date(r.at).toLocaleString('vi-VN')}</td></tr>`).join('')+'</table>':'<p>Chưa có kết quả nào.</p>'}
 async function clearResults(){if(!confirm('Xóa tất cả kết quả?'))return;myData.results=[];await saveData();renderAll()}
-function renderSettings(){const s=myData.settings;$('ptsC').value=s.pointsCorrect;$('ptsW').value=s.pointsWrong;$('allowed').value=(s.allowedClasses||[]).join(', ');
+function renderSettings(){renderMyMusic();if(!window.__sharedLoaded){window.__sharedLoaded=true;loadSharedMusic()}const s=myData.settings;$('ptsC').value=s.pointsCorrect;$('ptsW').value=s.pointsWrong;$('allowed').value=(s.allowedClasses||[]).join(', ');
  $('music').value=s.musicTrack;$('musicOn').checked=s.musicEnabled;$('vol').value=s.musicVolume;$('sfxOn').checked=s.sfxEnabled;
  $('smsg').textContent=myData.published?'Game đang MỞ cho học sinh. Mã game: '+me.gameCode:'Game đang đóng.'}
 async function saveSettings(open){myData.activeSetId=Number($('activeSet').value)||null;
@@ -381,6 +388,60 @@ async function saveAssignments(){myData.gameAssignments=GAME_FILES.map((f,i)=>({
  myData.published=true;await saveData();renderAll();
  $('amsg').innerHTML='<span class="ok">Đã lưu. Mỗi game có link riêng ở trên, chép link gửi cho học sinh là vào thẳng đúng game, đúng bộ câu hỏi.</span>'}
 
+
+/* Nhạc riêng giáo viên tải lên */
+function renderMyMusic(){const sel=$('music'),box=$('myMusicList');if(!sel||!myData)return;
+ const cur=myData.settings.musicTrack;
+ sel.innerHTML='<option value="adventure">Phiêu lưu</option><option value="playful">Vui nhộn</option><option value="chill">Nhẹ nhàng</option><option value="arcade">Arcade</option>'
+  +(window.__sharedMusic||[]).map(m=>`<option value="custom:${esc(m.url)}">🎵 ${esc(m.name)} (dùng chung)</option>`).join('')
+  +(myData.customMusic||[]).map(m=>`<option value="custom:${esc(m.url)}">🎵 ${esc(m.name)}</option>`).join('');
+ sel.value=cur;if(sel.selectedIndex<0)sel.value='arcade';
+ if(box)box.innerHTML=(window.__sharedMusic||[]).map((m,i)=>`<p>🎵 <b>${esc(m.name)}</b> <span class="small">(dùng chung${m.by?' · '+esc(m.by):''})</span>
+  <audio controls preload="none" src="${esc(m.url)}" style="height:34px;vertical-align:middle"></audio>
+  <button class="ghost" onclick="pickSharedMusic(${i})">Chọn làm nhạc nền</button>
+  ${(me&&(me.username==='admin'||m.by===me.username))?`<button class="danger" onclick="delSharedMusic(${i})">Xóa khỏi hệ thống</button>`:''}</p>`).join('')
+  +(myData.customMusic||[]).map((m,i)=>`<p>🎵 <b>${esc(m.name)}</b>
+  <audio controls preload="none" src="${esc(m.url)}" style="height:34px;vertical-align:middle"></audio>
+  <button class="ghost" onclick="pickMyMusic(${i})">Chọn làm nhạc nền</button>
+  <button class="danger" onclick="delMyMusic(${i})">Xóa</button></p>`).join('')||'<p class="small">Chưa có bản nhạc dùng chung nào.</p>'}
+async function uploadMusic(){const files=[...$('musicFiles').files];
+ if(!files.length){$('mmsg').innerHTML='<span class="err">Hãy chọn file nhạc trước.</span>';return}
+ myData.customMusic=myData.customMusic||[];
+ for(const f of files){
+  if(f.size>20*1024*1024){$('mmsg').innerHTML='<span class="err">File '+esc(f.name)+' lớn hơn 20MB, hãy chọn file nhỏ hơn.</span>';continue}
+  $('mmsg').textContent='Đang tải lên: '+f.name+' ...';
+  try{const path='music/shared/'+Date.now()+'_'+f.name.replace(/[^\w.\- ]/g,'_');
+   const ref=firebase.storage().ref(path);await ref.put(f);
+   const url=await ref.getDownloadURL();
+   await addSharedMusic({name:f.name.replace(/\.[^.]+$/,''),url,path,by:me.username,at:Date.now()});}
+  catch(e){$('mmsg').innerHTML='<span class="err">Tải lên chưa được: '+esc(e.message||e)+'<br>Nếu báo lỗi quyền (permission), cần mở Firebase Storage và cho phép ghi, mình sẽ hướng dẫn.</span>';return}}
+ await saveData();renderSettings();
+ $('mmsg').innerHTML='<span class="ok">Đã đưa nhạc lên hệ thống dùng chung. Mọi giáo viên đều thấy trong ô Nhạc nền. Chọn bản nhạc rồi bấm Lưu và MỞ game.</span>'}
+function pickMyMusic(i){const m=(myData.customMusic||[])[i];if(!m)return;
+ $('music').value='custom:'+m.url;$('musicOn').checked=true;
+ $('mmsg').innerHTML='<span class="ok">Đã chọn 🎵 '+esc(m.name)+' làm nhạc nền. Bấm Lưu và MỞ game để áp dụng.</span>'}
+async function delMyMusic(i){const m=(myData.customMusic||[])[i];if(!m||!confirm('Xóa bản nhạc '+m.name+'?'))return;
+ myData.customMusic.splice(i,1);
+ if(myData.settings.musicTrack==='custom:'+m.url)myData.settings.musicTrack='arcade';
+ try{await firebase.storage().ref(m.path).delete()}catch(e){}
+ await saveData();renderSettings()}
+
+/* Thư viện nhạc dùng chung cho mọi giáo viên */
+async function loadSharedMusic(){try{const d=await db.collection('systemData').doc('sharedMusic').get();
+ window.__sharedMusic=d.exists?(d.data().tracks||[]):[]}catch(e){window.__sharedMusic=window.__sharedMusic||[]}
+ renderMyMusic()}
+async function addSharedMusic(track){const ref=db.collection('systemData').doc('sharedMusic');
+ const d=await ref.get();const tracks=d.exists?(d.data().tracks||[]):[];
+ tracks.push(track);await ref.set({tracks});window.__sharedMusic=tracks}
+function pickSharedMusic(i){const m=(window.__sharedMusic||[])[i];if(!m)return;
+ $('music').value='custom:'+m.url;$('musicOn').checked=true;
+ $('mmsg').innerHTML='<span class="ok">Đã chọn 🎵 '+esc(m.name)+' làm nhạc nền. Bấm Lưu và MỞ game để áp dụng.</span>'}
+async function delSharedMusic(i){const m=(window.__sharedMusic||[])[i];
+ if(!m||!confirm('Xóa bản nhạc '+m.name+' khỏi hệ thống dùng chung? Giáo viên đang dùng bản này sẽ mất nhạc nền.'))return;
+ window.__sharedMusic.splice(i,1);
+ await db.collection('systemData').doc('sharedMusic').set({tracks:window.__sharedMusic});
+ try{await firebase.storage().ref(m.path).delete()}catch(e){}
+ renderMyMusic()}
 /* Phiên đăng nhập giáo viên: giữ mãi tới khi bấm Đăng xuất */
 function saveSession(){if(me)localStorage.setItem('gvSession',JSON.stringify({username:me.username,displayName:me.displayName,gameCode:me.gameCode}))}
 function updateAuthUI(){const b=$('authBtn'),lo=$('logoutBtn'),f=$('gvLogin');if(!b)return;
@@ -414,10 +475,14 @@ function fillStudents(){const c=game.data.classes.find(x=>x.name===$('stClass').
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function beep(f,d=.15,type='sine',v=.15){if(!game||!game.data.settings.sfxEnabled)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
  const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(audioCtx.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.stop(audioCtx.currentTime+d)}catch(e){}}
-function startMusic(){stopMusic();if(!game.data.settings.musicEnabled)return;const tracks={adventure:[392,440,523,587],playful:[523,587,659,784],chill:[330,392,440,392],arcade:[659,784,988,784]};
+let bgmAudio=null;
+function startMusic(){stopMusic();if(!game.data.settings.musicEnabled)return;
+ const tr=game.data.settings.musicTrack||'';
+ if(tr.startsWith('custom:')){bgmAudio=new Audio(tr.slice(7));bgmAudio.loop=true;
+  bgmAudio.volume=(game.data.settings.musicVolume||50)/100;bgmAudio.play().catch(()=>{});return}const tracks={adventure:[392,440,523,587],playful:[523,587,659,784],chill:[330,392,440,392],arcade:[659,784,988,784]};
  const notes=tracks[game.data.settings.musicTrack]||tracks.arcade;let i=0;const vol=(game.data.settings.musicVolume||50)/500;
  musicTimer=setInterval(()=>{const keep=game.data.settings.sfxEnabled;game.data.settings.sfxEnabled=true;beep(notes[i++%notes.length],.35,'triangle',vol);game.data.settings.sfxEnabled=keep},420)}
-function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null}
+function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null;if(bgmAudio){bgmAudio.pause();bgmAudio=null}}
 function startPlay(){const className=$('stClass').value;let name=$('stName').value;
  if(!className){name=$('freeName').value.trim();
   if(name.length<2){$('stmsg').innerHTML='<span class="err">Hãy nhập tên của em.</span>';return}
