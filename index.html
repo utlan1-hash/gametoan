@@ -54,7 +54,7 @@ button{background:#2563eb;border-color:#1e40af}
 <button onclick="needLogin('results')">🏆 Kết quả học sinh</button>
 <button onclick="needLogin('settings')">⚙️ Cài đặt game</button>
 <button onclick="needLogin('settings')">🔗 Áp dụng &amp; mở trò chơi</button>
-</nav><button class="auth" onclick="show('home');setMode('teacher');document.getElementById('gvLogin').scrollIntoView({behavior:'smooth'})">Giáo viên đăng nhập / đăng ký</button></header><div class="wrap">
+</nav><button class="auth" id="authBtn" onclick="authClick()">Giáo viên đăng nhập / đăng ký</button><button class="danger hidden" id="logoutBtn" onclick="logout()">Đăng xuất</button></header><div class="wrap">
 <div class="hero2" id="hero"><div>
 <p style="font-weight:800;color:#2563eb;margin:0">💣 GAME ÔN TẬP · BÃI MÌN KIẾN THỨC</p>
 <h1>Trả lời nhanh,<br><span>ghi điểm lớn</span></h1>
@@ -172,7 +172,7 @@ button{background:#2563eb;border-color:#1e40af}
 const firebaseConfig={apiKey:"AIzaSyCa9Ks8sCpQGmPxZhghJjfWSetJVsTLW2I",authDomain:"edu-game-hub-43fac.firebaseapp.com",projectId:"edu-game-hub-43fac",storageBucket:"edu-game-hub-43fac.firebasestorage.app",messagingSenderId:"18487036085",appId:"1:18487036085:web:dab411cab0be480dc596fc",measurementId:"G-H1LG7YY1H8"};
 firebase.initializeApp(firebaseConfig);const db=firebase.firestore();
 const $=id=>document.getElementById(id);let me=null,myData=null,curSet=null,game=null,playState=null,timer=null,musicTimer=null,audioCtx=null;
-function show(id){['home','forgot','changePass','teacher','student','play','finish'].forEach(x=>$(x).classList.toggle('hidden',x!==id));const h=$('hero');if(h)h.classList.toggle('hidden',id==='student'||id==='play'||id==='finish');window.scrollTo(0,0)}
+function show(id){['home','forgot','changePass','teacher','student','play','finish'].forEach(x=>$(x).classList.toggle('hidden',x!==id));const h=$('hero');if(h)h.classList.toggle('hidden',id==='student'||id==='play'||id==='finish');window.scrollTo(0,0);updateAuthUI()}
 function tab(t){['sets','classes','results','settings','admin'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==t));if(t==='admin')loadAdmin()}
 async function hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const cleanU=s=>s.trim().toLowerCase().replace(/[^a-z0-9_.-]/g,'');
@@ -192,10 +192,10 @@ async function login(){const u=cleanU($('u').value),p=$('p').value;const doc=awa
  me={username:u,...t};if(t.mustChange){show('changePass');return}openTeacher()}
 async function doChangePass(){const a=$('np1').value,b=$('np2').value;if(a.length<6||a!==b){$('cmsg').innerHTML='<span class="err">Mật khẩu mới từ 6 kí tự và hai ô phải giống nhau.</span>';return}
  const salt=code6()+code6();await db.collection('teachers').doc(me.username).update({salt,passHash:await hash(salt+a),mustChange:false});me.mustChange=false;openTeacher()}
-function logout(){me=null;myData=null;show('home')}
-async function openTeacher(){const d=await db.collection('teacherData').doc(me.username).get();myData=d.exists?d.data():blankData();
+function logout(){me=null;myData=null;localStorage.removeItem('gvSession');updateAuthUI();show('home');setMode('teacher')}
+async function openTeacher(stayHome){const d=await db.collection('teacherData').doc(me.username).get();myData=d.exists?d.data():blankData();
  $('tHello').textContent='Xin chào '+me.displayName;$('tCode').textContent=me.gameCode;
- $('adminTab').classList.toggle('hidden',me.username!=='admin');show('teacher');renderAll()}
+ $('adminTab').classList.toggle('hidden',me.username!=='admin');saveSession();updateAuthUI();if(!stayHome)show('teacher');renderAll()}
 async function saveData(){await db.collection('teacherData').doc(me.username).set(myData)}
 function renderAll(){renderSets();renderClasses();renderResults();renderSettings();renderAssignments();if(window.MathJax)MathJax.typesetPromise()}
 function renderSets(){$('setList').innerHTML=myData.sets.map(s=>`<p><button class="${curSet===s.id?'':'ghost'}" onclick="curSet=${s.id};renderSets()">${s.name} (${s.questions.length} câu)${myData.activeSetId===s.id?' ⭐ đang áp vào game':''}</button><button class="danger" onclick="delSet(${s.id})">Xóa bộ</button></p>`).join('')||'<p>Chưa có bộ câu hỏi nào.</p>';
@@ -380,6 +380,19 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);alert('Đ�
 async function saveAssignments(){myData.gameAssignments=GAME_FILES.map((f,i)=>({game:f,setId:Number($('asSet'+i).value)||null,open:$('asOpen'+i).checked}));
  myData.published=true;await saveData();renderAll();
  $('amsg').innerHTML='<span class="ok">Đã lưu. Mỗi game có link riêng ở trên, chép link gửi cho học sinh là vào thẳng đúng game, đúng bộ câu hỏi.</span>'}
+
+/* Phiên đăng nhập giáo viên: giữ mãi tới khi bấm Đăng xuất */
+function saveSession(){if(me)localStorage.setItem('gvSession',JSON.stringify({username:me.username,displayName:me.displayName,gameCode:me.gameCode}))}
+function updateAuthUI(){const b=$('authBtn'),lo=$('logoutBtn'),f=$('gvLogin');if(!b)return;
+ if(me){b.textContent='👩‍🏫 '+me.displayName;if(lo)lo.classList.remove('hidden');if(f)f.classList.add('hidden')}
+ else{b.textContent='Giáo viên đăng nhập / đăng ký';if(lo)lo.classList.add('hidden');if(f)f.classList.remove('hidden')}}
+function authClick(){if(me){show('teacher');return}
+ show('home');setMode('teacher');$('gvLogin').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('u').focus(),400)}
+async function restoreSession(){try{const raw=localStorage.getItem('gvSession');if(!raw)return;
+ const sess=JSON.parse(raw);const doc=await db.collection('teachers').doc(sess.username).get();
+ if(!doc.exists){localStorage.removeItem('gvSession');return}
+ const t=doc.data();if(t.mustChange){localStorage.removeItem('gvSession');return}
+ me={username:sess.username,...t};await openTeacher(true)}catch(e){}}
 /* Học sinh */
 const BAD=['địt','đụ','lồn','cặc','buồi','đéo','vãi lồn','óc chó','đồ chó','súc vật','fuck','shit','bitch'];
 async function joinGame(){const code=$('code').value.trim().toUpperCase();const doc=await db.collection('gameCodes').doc(code).get();
@@ -479,5 +492,5 @@ function playGameFile(f){const code=$('code').value.trim().toUpperCase();
   window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>$('code').focus(),500);return}
  localStorage.setItem('gameCode',code);location.href=f+'?code='+encodeURIComponent(code)}
 loadGameFolder();if(new URLSearchParams(location.search).get('admin')!=='1'){var at=document.getElementById('adminTab');if(at)at.style.display='none'}
-setMode(new URLSearchParams(location.search).get('gv')?'teacher':(localStorage.getItem('homeMode')||'student'));
+setMode(new URLSearchParams(location.search).get('gv')?'teacher':(localStorage.getItem('homeMode')||'student'));restoreSession();
 </script></body></html>
