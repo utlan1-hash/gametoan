@@ -686,37 +686,35 @@ body.dm-th4 .ms-pad{background:radial-gradient(circle at 38% 30%,#a8c8dc,#7fa8c0
 }
 </style>
 
+
 <style>
-/* Chữ câu hỏi nhỏ gọn, đáp án luôn nằm trên cùng, không bị che */
-.ms-sidebar{flex:0 0 19%!important;min-width:175px!important;max-width:250px!important;
- z-index:1!important;padding:10px!important}
-.ms-question-card{padding:12px 10px!important}
-.ms-question-card,.ms-question-card *{font-size:clamp(15px,1.35vw,20px)!important;
- line-height:1.32!important;white-space:normal!important;word-break:break-word}
-.ms-question-num,.ms-question-num *{font-size:11px!important;letter-spacing:2px}
-.ms-arena{overflow:visible!important;z-index:2!important}
-.ms-world,.ms-pad{overflow:visible!important}
-.ms-pad.answer{z-index:30!important}
-.ms-pad-label{position:relative;z-index:40!important;max-width:155px!important;
- background:rgba(8,28,4,.68)!important;border:1.5px solid rgba(255,255,255,.55);
- border-radius:12px;padding:6px 9px!important;text-align:center;
- box-shadow:0 4px 12px rgba(0,0,0,.35)}
-.ms-pad-answer,.ms-pad-answer *{font-size:clamp(13px,1.15vw,17px)!important;
+/* Khung câu hỏi luôn hiện rõ, chữ nhỏ gọn; bãi mìn dịch phải để đáp án không bị cắt mép */
+.ms-sidebar{z-index:50!important;flex:0 0 20%!important;min-width:180px!important;max-width:265px!important}
+.ms-question-card{background:#ffffff!important;color:#1a3a0a!important;border-radius:16px!important;
+ box-shadow:0 8px 22px rgba(0,0,0,.28)!important;padding:12px 11px!important;opacity:1!important}
+.ms-question-card,.ms-question-card *{font-size:clamp(15px,1.3vw,19px)!important;
+ line-height:1.32!important;white-space:normal!important;word-break:break-word;color:#1a3a0a!important}
+.ms-question-num,.ms-question-num *{font-size:11px!important;letter-spacing:2px;color:#4d7c0f!important}
+.ms-arena{margin-left:58px!important;margin-right:8px!important;overflow:hidden!important;z-index:1!important}
+.ms-pad-label{max-width:145px!important;background:rgba(8,28,4,.62)!important;
+ border:1.5px solid rgba(255,255,255,.5);border-radius:12px;padding:6px 8px!important;text-align:center}
+.ms-pad-answer,.ms-pad-answer *{font-size:clamp(13px,1.1vw,16px)!important;
  line-height:1.28!important;white-space:normal!important;word-break:break-word;color:#fff!important}
 .ms-pad-key{font-size:12px!important}
-#dmHero{max-width:115px!important;z-index:20!important}
-#dmHero .face{font-size:64px!important}
+#dmHero{max-width:110px!important}
+#dmHero .face{font-size:60px!important}
 @media (max-width:700px){
  .ms-sidebar{flex:0 0 auto!important;min-width:0!important;max-width:100%!important;
-  width:100%!important;max-height:27%!important;padding:7px 9px!important}
- .ms-question-card{padding:9px 11px!important}
- .ms-question-card,.ms-question-card *{font-size:15px!important;line-height:1.32!important}
+  width:100%!important;max-height:30%!important;overflow-y:auto!important;padding:8px 9px!important}
+ .ms-question-card{flex:1 1 100%!important;width:100%!important;padding:10px 12px!important}
+ .ms-question-card,.ms-question-card *{font-size:15px!important;line-height:1.34!important}
  .ms-question-num,.ms-question-num *{font-size:11px!important}
- .ms-pad-label{max-width:42vw!important;padding:5px 7px!important}
+ .ms-arena{margin-left:34px!important;margin-right:4px!important}
+ .ms-pad-label{max-width:40vw!important;padding:5px 7px!important}
  .ms-pad-answer,.ms-pad-answer *{font-size:13px!important}
- #dmHero{max-width:84px!important}
- #dmHero .face{font-size:48px!important}
- #dmTypePanel{top:63%!important}
+ #dmHero{max-width:82px!important}
+ #dmHero .face{font-size:46px!important}
+ #dmTypePanel{top:64%!important}
 }
 @media (max-height:500px) and (min-width:701px){
  .ms-question-card,.ms-question-card *{font-size:14px!important}
