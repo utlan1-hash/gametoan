@@ -1,0 +1,235 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mê Cung Sao Vàng</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)'],['$','$']]}};</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:linear-gradient(160deg,#14532d,#166534 45%,#365314);color:#1e1b4b;min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}.card{background:rgba(255,255,255,.96);border-radius:20px;padding:22px;box-shadow:0 10px 30px #0005;margin:14px auto;max-width:640px}
+h1{text-align:center;color:#fff;text-shadow:0 3px 8px #0008;margin:8px}h2{margin-top:0}
+input,select{width:100%;padding:13px;font-size:18px;border:2px solid #bbf7d0;border-radius:12px;margin:6px 0 12px}
+button{border:0;border-radius:14px;padding:13px 20px;font-size:18px;font-weight:700;cursor:pointer;background:#16a34a;color:#fff}button:disabled{opacity:.45;cursor:not-allowed}
+.big{width:100%;margin:6px 0}.alt{background:#f59e0b}.blue{background:#2563eb}.hidden{display:none!important}.err{color:#dc2626;font-weight:700}.ok{color:#16a34a;font-weight:700}
+.row{display:flex;gap:10px}.row>*{flex:1}.code{font-size:40px;letter-spacing:8px;text-align:center;font-weight:900;color:#15803d}
+.layout{display:grid;grid-template-columns:1fr 290px;gap:14px;align-items:start}@media(max-width:820px){.layout{grid-template-columns:1fr}}
+.board{position:relative;background:radial-gradient(circle at 50% 45%,#fef9c3,#86efac 45%,#15803d);border:8px solid #713f12;border-radius:22px;aspect-ratio:9/7;overflow:hidden;box-shadow:0 12px 30px #0007}
+.cell{position:absolute;width:9.5%;aspect-ratio:1;transform:translate(-50%,-50%);background:rgba(255,255,255,.88);border:3px solid #a16207;border-radius:22%;display:flex;align-items:center;justify-content:center;font-weight:900;color:#713f12}
+.cell.q{background:#ef4444;color:#fff;font-size:22px}.cell.goal{background:#facc15;font-size:26px}.cell.start{background:#bfdbfe}
+.wall{position:absolute;background:#365314;border-radius:8px;opacity:.9}
+.pawn{position:absolute;width:7%;aspect-ratio:1;transform:translate(-50%,-85%);transition:left .45s,top .45s;z-index:5;text-align:center;font-size:clamp(22px,4vw,42px);filter:drop-shadow(0 4px 3px #0008)}
+.pawn small{display:block;font-size:11px;background:#fff;border-radius:8px;padding:1px 3px;white-space:nowrap;overflow:hidden}
+.player{padding:10px;border-radius:12px;background:#f0fdf4;margin:7px 0;border:3px solid transparent}.player.turn{border-color:#f59e0b;background:#fef3c7}
+.dice{font-size:74px;text-align:center;line-height:1}.ans{display:block;width:100%;text-align:left;margin:8px 0;background:#eff6ff;color:#1e3a8a;border:2px solid #93c5fd}
+.ans.sel{background:#fde68a}.ans.right{background:#bbf7d0}.ans.wrong{background:#fecaca}
+#qBox{max-width:none}.turnTxt{font-size:21px;font-weight:900;text-align:center}
+</style></head><body><div class="wrap"><h1>⭐ MÊ CUNG SAO VÀNG ⭐</h1>
+
+<div id="join" class="card"><h2>Nhập mã game của giáo viên</h2>
+<input id="code" placeholder="Mã game" style="text-transform:uppercase">
+<button class="big" onclick="joinGame()">Vào game</button><p id="msg"></p></div>
+
+<div id="who" class="card hidden"><h2 id="whoTitle"></h2>
+<label>Lớp</label><select id="stClass" onchange="fillStudents()"></select>
+<label>Tên của em</label><select id="stName"></select>
+<div id="freeBox" class="hidden"><label>Nhập tên</label><input id="freeName" placeholder="Tên của em"></div>
+<button class="big" onclick="toLobby()">Tiếp tục</button><p id="stmsg"></p></div>
+
+<div id="lobby" class="card hidden"><h2>👋 <span id="hello"></span></h2>
+<h3>Tạo phòng rủ bạn chơi</h3>
+<label>Số người chơi</label><select id="capacity"><option>2</option><option>3</option><option>4</option></select>
+<button class="big" onclick="createRoom()">➕ Tạo phòng</button>
+<h3>Hoặc vào phòng của bạn</h3>
+<input id="roomIn" inputmode="numeric" maxlength="6" placeholder="Mã phòng 6 số">
+<button class="big alt" onclick="joinRoom()">Vào phòng</button><p id="lmsg"></p></div>
+
+<div id="wait" class="card hidden"><h2>Phòng chờ</h2><div class="code" id="roomCode"></div>
+<p style="text-align:center">Gửi mã này hoặc link mời cho bạn cùng chơi</p>
+<button class="big blue" onclick="copyInvite()">🔗 Sao chép link mời</button>
+<div id="waitPlayers"></div><p id="waitMsg" style="text-align:center;font-weight:700"></p>
+<button id="startBtn" class="big hidden" onclick="startRoom()">▶ Bắt đầu thi đấu</button></div>
+
+<div id="play" class="hidden"><div class="layout">
+<div><div class="board" id="board"></div>
+<div class="card" id="qBox"><div class="turnTxt" id="turnTxt"></div><div class="dice" id="dice">🎲</div>
+<button id="rollBtn" class="big alt" onclick="roll()">🎲 TUNG XÚC XẮC</button>
+<div id="question" class="hidden"><h3 id="qText"></h3><div id="qAns"></div>
+<input id="fillIn" class="hidden" placeholder="Nhập đáp án (chỉ điền số)">
+<button id="fillBtn" class="big hidden" onclick="answerFill()">Chốt đáp án</button>
+<button id="multiBtn" class="big hidden" onclick="answerMulti()">Chốt đáp án</button>
+<p id="qFb"></p></div></div></div>
+<div class="card" style="margin:0"><h2>🏁 Thi đấu</h2><p>Phòng: <b id="sideRoom"></b></p>
+<button class="big blue" onclick="copyInvite()">🔗 Link mời</button><div id="players"></div>
+<p>Ô <b style="color:#dc2626">?</b>: đúng đi thêm 2 ô, sai lùi 1 ô.<br>Đến 🏆 ở cuối mê cung là thắng!</p></div>
+</div></div>
+
+<div id="finish" class="card hidden" style="text-align:center"><h1 style="color:#15803d;text-shadow:none">🏆 KẾT THÚC!</h1>
+<div id="finInfo" style="font-size:20px;line-height:1.8"></div>
+<button class="big" onclick="location.href=location.pathname+'?code='+game.code">🔁 Tạo / vào phòng khác</button></div>
+</div>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyCa9Ks8sCpQGmPxZhghJjfWSetJVsTLW2I",authDomain:"edu-game-hub-43fac.firebaseapp.com",projectId:"edu-game-hub-43fac",storageBucket:"edu-game-hub-43fac.firebasestorage.app",messagingSenderId:"18487036085",appId:"1:18487036085:web:dab411cab0be480dc596fc",measurementId:"G-H1LG7YY1H8"});
+const db=firebase.firestore(),$=id=>document.getElementById(id);
+const BAD=['đụ','địt','cặc','lồn','buồi','đéo','vãi','chó','ngu','khốn','mẹ mày','fuck','shit','bitch'];
+const AVATARS=['🦊','🐰','🐼','🦁'];
+// Đường mê cung uốn lượn: [x%,y%] 36 ô, đích ở cuối
+const PATH=[[6,88],[16,88],[26,88],[36,88],[46,88],[56,88],[66,88],[66,74],[56,74],[46,74],[36,74],[26,74],[16,74],[16,60],[26,60],[36,60],[46,60],[56,60],[66,60],[76,60],[86,60],[86,46],[76,46],[66,46],[56,46],[46,46],[36,46],[26,46],[26,32],[36,32],[46,32],[56,32],[66,32],[76,32],[86,32],[86,16],[76,16],[66,16],[56,16],[50,16]];
+const QTILES=new Set([3,7,11,15,19,23,27,31,35]);
+let game=null,me=null,roomCode=null,room=null,unsub=null,picked=[],saved=false,curQ=null;
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function show(id){['join','who','lobby','wait','play','finish'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+async function joinGame(){const code=$('code').value.trim().toUpperCase();if(!code)return;$('msg').textContent='Đang tải câu hỏi...';
+ try{const cd=await db.collection('gameCodes').doc(code).get();
+  if(!cd.exists){$('msg').innerHTML='<span class="err">Mã game không đúng.</span>';return}
+  const username=cd.data().username;
+  const t=(await db.collection('teachers').doc(username).get()).data();
+  const data=(await db.collection('teacherData').doc(username).get()).data();
+  if(!data||!data.published){$('msg').innerHTML='<span class="err">Giáo viên chưa mở game.</span>';return}
+  const qp=new URLSearchParams(location.search);
+  const wantIds=(qp.get('sets')||qp.get('set')||'').split(',').map(Number).filter(Boolean);
+  const useIds=wantIds.length?wantIds:((data.activeSetIds&&data.activeSetIds.length)?data.activeSetIds.map(Number):(data.activeSetId?[Number(data.activeSetId)]:[]));
+  const useSets=(data.sets||[]).filter(x=>useIds.includes(x.id));
+  const set=useSets.length?{name:useSets.map(x=>x.name).join(' + '),questions:useSets.flatMap(x=>x.questions||[])}:null;
+  if(!set||!set.questions.length){$('msg').innerHTML='<span class="err">Bộ câu hỏi chưa có câu nào.</span>';return}
+  game={username,teacherName:t.displayName,data,set,code};
+  localStorage.setItem('gameCode',code);
+  $('whoTitle').textContent='⭐ Mê Cung Sao Vàng · '+set.name+' — '+t.displayName;
+  const allowed=data.settings.allowedClasses||[];
+  const classes=data.classes.filter(c=>!allowed.length||allowed.includes(c.name));
+  $('stClass').innerHTML=classes.map(c=>'<option>'+c.name+'</option>').join('')+(allowed.length?'':'<option value="">Chơi tự do</option>');
+  $('freeBox').classList.toggle('hidden',allowed.length>0);
+  show('who');fillStudents();
+ }catch(e){$('msg').innerHTML='<span class="err">Không tải được dữ liệu, kiểm tra mạng rồi thử lại.</span>'}}
+function fillStudents(){const c=game.data.classes.find(x=>x.name===$('stClass').value);
+ $('stName').innerHTML=c?c.students.map(n=>'<option>'+n+'</option>').join(''):'<option value="">(nhập tên ở ô dưới)</option>'}
+function toLobby(){const className=$('stClass').value;let name=$('stName').value;
+ if(!className){name=$('freeName').value.trim();
+  if(name.length<2){$('stmsg').innerHTML='<span class="err">Hãy nhập tên của em.</span>';return}
+  if(BAD.some(w=>name.toLowerCase().includes(w))){$('stmsg').innerHTML='<span class="err">Tên không phù hợp.</span>';return}}
+ if(!name){$('stmsg').innerHTML='<span class="err">Hãy chọn tên của em.</span>';return}
+ me={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,className:className||'Chơi tự do'};
+ $('hello').textContent=name;
+ const qp=new URLSearchParams(location.search);const r=qp.get('room');
+ if(r)$('roomIn').value=r;
+ show('lobby')}
+function roomRef(){return db.collection('mazeRooms').doc(roomCode)}
+async function createRoom(){$('lmsg').textContent='Đang tạo phòng...';
+ for(let k=0;k<8;k++){roomCode=String(Math.floor(100000+Math.random()*900000));
+  const ref=roomRef();if((await ref.get()).exists)continue;
+  await ref.set({code:roomCode,gameCode:game.code,username:game.username,setName:game.set.name,
+   capacity:Number($('capacity').value),hostId:me.id,status:'waiting',turn:0,dice:0,qIndex:0,phase:'roll',
+   players:[{...me,pos:0,correct:0,wrong:0}],winner:'',createdAt:Date.now()});
+  listen();return}
+ $('lmsg').innerHTML='<span class="err">Chưa tạo được phòng, thử lại nhé.</span>'}
+async function joinRoom(){roomCode=$('roomIn').value.trim();
+ if(!/^\d{6}$/.test(roomCode)){$('lmsg').innerHTML='<span class="err">Mã phòng gồm 6 số.</span>';return}
+ try{await db.runTransaction(async tx=>{const ref=roomRef(),snap=await tx.get(ref);
+   if(!snap.exists)throw 'Không thấy phòng này.';
+   const r=snap.data();
+   if(r.gameCode!==game.code)throw 'Phòng này thuộc mã game khác.';
+   if(r.status!=='waiting')throw 'Ván đã bắt đầu rồi.';
+   if(r.players.length>=r.capacity)throw 'Phòng đã đủ người.';
+   if(r.players.some(p=>p.name===me.name&&p.className===me.className))throw 'Tên này đã có trong phòng.';
+   tx.update(ref,{players:[...r.players,{...me,pos:0,correct:0,wrong:0}]})});
+  listen();
+ }catch(e){$('lmsg').innerHTML='<span class="err">'+e+'</span>'}}
+function listen(){if(unsub)unsub();unsub=roomRef().onSnapshot(s=>{if(s.exists){room=s.data();render()}})}
+function inviteLink(){const qp=new URLSearchParams(location.search);
+ let u=location.origin+location.pathname+'?code='+game.code+'&room='+roomCode;
+ const sets=qp.get('sets')||qp.get('set');if(sets)u+='&sets='+sets;return u}
+async function copyInvite(){try{await navigator.clipboard.writeText(inviteLink());alert('Đã sao chép link mời!\n'+inviteLink())}
+ catch(e){prompt('Sao chép link mời:',inviteLink())}}
+async function startRoom(){await roomRef().update({status:'playing',startedAt:Date.now()})}
+function buildBoard(){const b=$('board');b.innerHTML='';
+ const walls=[[8,79,52,3],[40,67,52,3],[8,53,64,3],[32,39,60,3],[8,25,52,3],[58,8,34,3]];
+ walls.forEach(w=>{const d=document.createElement('div');d.className='wall';
+  d.style.cssText=`left:${w[0]}%;top:${w[1]}%;width:${w[2]}%;height:${w[3]}%`;b.appendChild(d)});
+ PATH.forEach((p,i)=>{const d=document.createElement('div');
+  d.className='cell'+(QTILES.has(i)?' q':i===PATH.length-1?' goal':i===0?' start':'');
+  d.style.left=p[0]+'%';d.style.top=p[1]+'%';
+  d.textContent=QTILES.has(i)?'?':i===PATH.length-1?'🏆':i===0?'▶':i;b.appendChild(d)});
+ room.players.forEach((p,i)=>{const d=document.createElement('div');d.className='pawn';d.id='pawn'+i;
+  const c=PATH[Math.min(p.pos,PATH.length-1)];
+  d.style.left=(c[0]+(i%2?2.2:-2.2))+'%';d.style.top=(c[1]+(i<2?-2:2))+'%';
+  d.innerHTML=AVATARS[i]+'<small>'+p.name+'</small>';b.appendChild(d)})}
+function playersHtml(){return room.players.map((p,i)=>
+ `<div class="player ${room.status==='playing'&&room.turn===i?'turn':''}">${AVATARS[i]} <b>${p.name}</b> · ${p.className}<br>Ô ${p.pos}/${PATH.length-1} · ✅ ${p.correct} · ❌ ${p.wrong}</div>`).join('')}
+function myTurn(){return room.players[room.turn]&&room.players[room.turn].id===me.id}
+function render(){if(!room)return;
+ if(room.status==='waiting'){show('wait');$('roomCode').textContent=roomCode;
+  $('waitPlayers').innerHTML=playersHtml();
+  $('waitMsg').textContent='Đã có '+room.players.length+'/'+room.capacity+' người';
+  $('startBtn').classList.toggle('hidden',!(room.hostId===me.id&&room.players.length>=2));
+  if(room.hostId===me.id&&room.players.length<2)$('waitMsg').textContent+=' — chờ bạn vào rồi bấm Bắt đầu';
+  return}
+ if(room.status==='finished'){show('finish');
+  $('finInfo').innerHTML='<p>Người thắng: <b>'+room.winner+'</b></p>'+playersHtml();
+  saveMyResult();return}
+ show('play');$('sideRoom').textContent=roomCode;$('players').innerHTML=playersHtml();buildBoard();
+ $('dice').textContent=['🎲','⚀','⚁','⚂','⚃','⚄','⚅'][room.dice||0];
+ const cur=room.players[room.turn];
+ $('turnTxt').textContent=myTurn()?'👉 Đến lượt của em!':'⏳ Lượt của '+cur.name;
+ $('rollBtn').disabled=!(myTurn()&&room.phase==='roll');
+ $('rollBtn').textContent=myTurn()&&room.phase==='roll'?'🎲 TUNG XÚC XẮC':'Chờ bạn chơi...';
+ if(room.phase==='question')showQuestion();else $('question').classList.add('hidden')}
+async function roll(){if(!myTurn()||room.phase!=='roll')return;
+ const d=1+Math.floor(Math.random()*6);
+ await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
+  if(r.status!=='playing'||r.phase!=='roll'||r.players[r.turn].id!==me.id)return;
+  const players=r.players.map(p=>({...p}));const p=players[r.turn];
+  p.pos=Math.min(PATH.length-1,p.pos+d);
+  let upd={players,dice:d};
+  if(p.pos>=PATH.length-1){upd.status='finished';upd.winner=p.name;upd.phase='done'}
+  else if(QTILES.has(p.pos)){upd.phase='question';upd.qIndex=(r.qIndex||0)+1}
+  else upd.turn=(r.turn+1)%players.length;
+  tx.update(ref,upd)})}
+function getQuestion(){const qs=game.set.questions;let q=qs[(room.qIndex*7+room.turn*3)%qs.length];
+ q=JSON.parse(JSON.stringify(q));
+ if(q.type==='single'&&(q.options||[]).length<4){
+  const pool=[...new Set(qs.flatMap(x=>x.options||[]))];
+  const extra=shuffle(pool.filter(o=>!q.options.includes(o)));
+  while(q.options.length<4&&extra.length)q.options.push(extra.pop())}
+ return q}
+function showQuestion(){curQ=getQuestion();picked=[];
+ $('question').classList.remove('hidden');$('qFb').textContent='';
+ const mine=myTurn();
+ $('qText').innerHTML=(mine?'❓ ':'❓ '+room.players[room.turn].name+' trả lời: ')+curQ.question;
+ $('fillIn').classList.toggle('hidden',!(mine&&curQ.type==='fill'));
+ $('fillBtn').classList.toggle('hidden',!(mine&&curQ.type==='fill'));
+ $('multiBtn').classList.toggle('hidden',!(mine&&curQ.type==='multiple'));
+ $('qAns').innerHTML=curQ.type==='fill'?'':(curQ.options||[]).map((o,i)=>
+  `<button class="ans" ${mine?'':'disabled'} onclick="pick(${i},this)"><b>${'ABCDEF'[i]}.</b> ${o}</button>`).join('');
+ if(window.MathJax)MathJax.typesetPromise()}
+function pick(i,btn){if(!myTurn())return;
+ if(curQ.type==='multiple'){btn.classList.toggle('sel');
+  picked=picked.includes(i)?picked.filter(x=>x!==i):[...picked,i];return}
+ if(curQ.type==='order'){if(picked.includes(i))return;picked.push(i);btn.classList.add('sel');
+  if(picked.length===curQ.options.length)
+   judge(picked.map(x=>curQ.options[x]).join('|')===(curQ.correctOrder||curQ.options).join('|'));
+  return}
+ judge((curQ.correctIndexes||[]).includes(i))}
+function answerMulti(){judge(picked.length===(curQ.correctIndexes||[]).length&&curQ.correctIndexes.every(x=>picked.includes(x)))}
+function normA(t){return String(t==null?'':t).trim().toLowerCase().replace(/\s+/g,'').replace(',','.')}
+function answerFill(){const v=$('fillIn').value;if(!v.trim())return;
+ judge((curQ.options||[]).some(o=>normA(o)===normA(v)||parseFloat(normA(o))===parseFloat(normA(v))))}
+async function judge(ok){if(!myTurn()||room.phase!=='question')return;
+ $('qFb').innerHTML=ok?'<span class="ok">🎉 Đúng! Đi thêm 2 ô</span>':'<span class="err">❌ Chưa đúng, lùi 1 ô</span>';
+ document.querySelectorAll('.ans').forEach(b=>b.disabled=true);
+ setTimeout(async()=>{await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
+   if(r.phase!=='question'||r.players[r.turn].id!==me.id)return;
+   const players=r.players.map(p=>({...p}));const p=players[r.turn];
+   if(ok){p.correct++;p.pos=Math.min(PATH.length-1,p.pos+2)}else{p.wrong++;p.pos=Math.max(0,p.pos-1)}
+   let upd={players,phase:'roll',turn:(r.turn+1)%players.length};
+   if(p.pos>=PATH.length-1){upd.status='finished';upd.winner=p.name;upd.phase='done'}
+   tx.update(ref,upd)})},1400)}
+async function saveMyResult(){if(saved)return;saved=true;
+ const p=room.players.find(x=>x.id===me.id);if(!p)return;
+ const seconds=room.startedAt?Math.round((Date.now()-room.startedAt)/1000):0;
+ const result={name:p.name,className:p.className,game:'Mê Cung Sao Vàng',setName:game.set.name,
+  score:p.correct*10-p.wrong*2+(room.winner===p.name?50:0),correct:p.correct,total:p.correct+p.wrong,seconds,at:Date.now()};
+ try{const ref=db.collection('teacherData').doc(game.username);
+  const cur=(await ref.get()).data();cur.results=cur.results||[];cur.results.push(result);await ref.set(cur)}catch(e){}}
+(function(){const q=new URLSearchParams(location.search);
+ const c=(q.get('code')||localStorage.getItem('gameCode')||'').toUpperCase();
+ if(c){$('code').value=c;joinGame()}})();
+</script></body></html>
