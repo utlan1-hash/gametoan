@@ -57,7 +57,7 @@ button{border:0;border-radius:14px;padding:13px 20px;font-size:18px;font-weight:
 </div></div>
 <div class="card sideCard" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:center"><b>🏁 Phòng: <span id="sideRoom"></span></b><button class="blue" style="padding:7px 12px;font-size:14px" onclick="copyInvite()">🔗 Link mời</button></div>
 <div id="players"></div>
-<div class="diceScene"><div class="cube" id="diceCube"></div></div><div style="text-align:center"><button id="rollBtn" class="alt" style="padding:9px 22px;font-size:16px;border-radius:14px" onclick="roll()">🎲 Tung xúc xắc</button><br><button id="soundBtn" style="margin-top:8px;padding:6px 16px;font-size:14px;border-radius:12px;background:rgba(255,255,255,.25);color:#fff" onclick="toggleSound()">🔊 Âm thanh: Bật</button></div>
+<div class="diceScene"><div class="cube" id="diceCube"></div></div><div style="text-align:center"><button id="rollBtn" class="alt" style="padding:9px 22px;font-size:16px;border-radius:14px" onclick="roll()">🎲 Tung xúc xắc</button><br><button id="soundBtn" style="margin-top:8px;padding:6px 16px;font-size:14px;border-radius:12px;background:rgba(255,255,255,.25);color:#fff" onclick="toggleSound()">🔊 Âm thanh: Bật</button><br><button id="unstickBtn" class="hidden" style="margin-top:8px;padding:6px 16px;font-size:14px;border-radius:12px;background:#dc2626;color:#fff" onclick="forceAdvance()">🛠 Gỡ kẹt lượt này</button></div>
 <p style="text-align:center;margin:0">Ô <b>?</b>: đúng đi thêm 2 ô, sai lùi 1 ô · Đến 🏆 là thắng!</p></div>
 </div></div>
 
@@ -124,7 +124,10 @@ function toLobby(){const className=$('stClass').value;let name=$('stName').value
   if(name.length<2){$('stmsg').innerHTML='<span class="err">Hãy nhập tên của em.</span>';return}
   if(BAD.some(w=>name.toLowerCase().includes(w))){$('stmsg').innerHTML='<span class="err">Tên không phù hợp.</span>';return}}
  if(!name){$('stmsg').innerHTML='<span class="err">Hãy chọn tên của em.</span>';return}
- me={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,className:className||'Chơi tự do'};
+ const idKey='mazeId_'+(className||'free')+'_'+name;
+ let savedId=localStorage.getItem(idKey);
+ if(!savedId){savedId=Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem(idKey,savedId)}
+ me={id:savedId,name,className:className||'Chơi tự do'};
  $('hello').textContent=name;
  const qp=new URLSearchParams(location.search);const r=qp.get('room');
  if(r)$('roomIn').value=r;
@@ -254,7 +257,7 @@ function init3D(){if(renderer)return;const b=$('board');
   pawns3d.forEach(pw=>{const u=pw.userData;let walking=false;
    if(u.queue.length){const target=u.queue[0],dir=target.clone().sub(pw.position);dir.y=0;const dist=dir.length();
     if(dist<.12)u.queue.shift();else{walking=true;dir.normalize();
-     pw.position.add(dir.multiplyScalar(Math.min(dist,dt*3.4)));
+     pw.position.add(dir.multiplyScalar(Math.min(dist,dt*4.6)));
      const ta=Math.atan2(dir.x,dir.z);let d=ta-pw.rotation.y;
      while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;pw.rotation.y+=d*Math.min(1,dt*8)}}
    const sw=walking?Math.sin(t*.014+u.phase)*.85:0;
@@ -289,16 +292,14 @@ setInterval(async()=>{if(!room||!me||room.status!=='playing')return;
   const r=snap.data();if(r.status!=='playing')return;
   const players=r.players.map(p=>({...p}));let changed=false;
   players.forEach(p=>{if(p.id===me.id){p.lastSeen=Date.now();changed=true}
-   else if(p.lastSeen&&Date.now()-p.lastSeen>20000&&!p.left){p.left=true;changed=true}});
+   else if(p.lastSeen&&Date.now()-p.lastSeen>50000&&!p.left){p.left=true;changed=true}});
   if(!changed)return;let upd={players};
   if(players.every(p=>p.left)){upd.status='finished';upd.winner='Tất cả đã thoát game';upd.phase='done'}
   else if((players[r.turn].left||players[r.turn].finished)&&r.phase==='roll'){
    upd.turn=nextActive(players,r.turn);upd.phase='roll';upd.pendingQ=0}
-  tx.update(ref,upd)})}catch(e){}},5000);
-setInterval(()=>{if(!room||room.status!=='playing')return;
- if(room.phase==='dice'&&Date.now()-(room.moveAt||0)>7000)advanceDice();
- else if(room.phase==='moving'&&Date.now()-(room.moveAt||0)>9500)advanceAfterMove();
- else if(room.phase==='levelDone'&&Date.now()-(room.levelDoneAt||0)>5000)nextLevel()},2000);
+  tx.update(ref,upd)})}catch(e){}},20000);
+setInterval(()=>{const b=$('unstickBtn');if(!b)return;
+ b.classList.toggle('hidden',!(room&&room.status==='playing'&&(room.phase==='dice'||room.phase==='moving')&&Date.now()-(room.moveAt||0)>10000))},1000);
 function myTurn(){return room.players[room.turn]&&room.players[room.turn].id===me.id}
 function render(){if(!room)return;
  if(room.status==='waiting'){show('wait');$('roomCode').textContent=roomCode;
@@ -310,28 +311,33 @@ function render(){if(!room)return;
  if(room.status==='finished'){if(lastPhaseS!=='finished'){lastPhaseS='finished';sWin()}show('finish');
   $('finInfo').innerHTML='<p>Người thắng: <b>'+room.winner+'</b></p>'+playersHtml();
   saveMyResult();return}
- show('play');$('sideRoom').textContent=roomCode;$('players').innerHTML=playersHtml();buildBoard();
- spinDice(room.dice||0);scheduleAdvance();
+ show('play');$('sideRoom').textContent=roomCode;$('players').innerHTML=playersHtml();
+ try{buildBoard()}catch(e){console.log('board',e)}
+ try{spinDice(room.dice||0)}catch(e){}
+ scheduleAdvance();
  const cur=room.players[room.turn];
- $('turnTxt').textContent=room.phase==='levelDone'?'🏆 Đã có người đoạt cúp vòng '+(room.level||1)+'! Tất cả sang vòng '+((room.level||1)+1)+' đua tiếp với câu hỏi còn lại...':myTurn()?'👉 Đến lượt của em!':'⏳ Lượt của '+cur.name;
+ $('turnTxt').textContent=room.phase==='levelDone'?'🏆 Đã có người đoạt cúp vòng '+(room.level||1)+'! Tất cả sang vòng '+((room.level||1)+1)+' đua tiếp với câu hỏi còn lại...':myTurn()?(room.phase==='question'?'❓ Trả lời câu hỏi nhé!':room.phase==='dice'?'🎲 Xúc xắc đang quay...':room.phase==='moving'?'🚶 Đang bước đi...':'👉 Đến lượt của em!')
+ :'⏳ '+cur.name+(room.phase==='question'?' đang trả lời câu hỏi':room.phase==='dice'?' đang quay xúc xắc':room.phase==='moving'?' đang bước đi':' sắp tung xúc xắc');
  if(room.phase==='roll'&&myTurn()&&lastTurnS!==room.turn+room.level*10){lastTurnS=room.turn+room.level*10;sTurn()}
  if(room.phase!==lastPhaseS){if(room.phase==='levelDone')sWin();lastPhaseS=room.phase}
  $('rollBtn').disabled=!(myTurn()&&room.phase==='roll');
  $('rollBtn').textContent=myTurn()&&room.phase==='roll'?'🎲 Tung xúc xắc':'⏳ Chờ bạn...';
- if(room.phase==='question'){if(lastQS!==room.qIndex){lastQS=room.qIndex;sQuestion()}showQuestion()}else $('question').classList.add('hidden')}
+ if(room.phase==='question'){if(lastQS!==room.qIndex){lastQS=room.qIndex;try{sQuestion()}catch(e){}}try{showQuestion()}catch(e){$('question').classList.remove('hidden');$('qText').textContent='❓ Câu hỏi đang tải...'}}else $('question').classList.add('hidden')}
 async function roll(){if(!myTurn()||room.phase!=='roll')return;
  const d=1+Math.floor(Math.random()*6);lastDice=0;spinDice(d);sDice();
  await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
   if(r.status!=='playing'||r.phase!=='roll'||r.players[r.turn].id!==me.id)return;
-  tx.update(ref,{dice:d,pendingDice:d,phase:'dice',moveAt:Date.now()})})}
+  tx.update(ref,{dice:d,pendingDice:d,phase:'dice',moveAt:Date.now()})});
+ setTimeout(advanceDice,1500)}
 async function advanceDice(){if(!room||room.phase!=='dice')return;
  try{await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
   if(r.status!=='playing'||r.phase!=='dice')return;
-  if(r.players[r.turn].id!==me.id&&Date.now()-(r.moveAt||0)<6000)return;
+  if(!forceFlag&&r.players[r.turn].id!==me.id&&Date.now()-(r.moveAt||0)<15000)return;forceFlag=false;
   const players=r.players.map(p=>({...p}));const p=players[r.turn];const from=p.pos;
   p.pos=Math.min(PATH.length-1,p.pos+(r.pendingDice||0));
   let crossed=0;for(let k=from+1;k<=p.pos;k++)if(QTILES.has(k))crossed++;
-  tx.update(ref,{players,phase:'moving',answeredMove:false,pendingQ:crossed?1:0,moveAt:Date.now()})})}catch(e){}}
+  tx.update(ref,{players,phase:'moving',answeredMove:false,pendingQ:crossed?1:0,moveAt:Date.now()})});
+ if(myTurn())setTimeout(advanceAfterMove,600+(room.pendingDice||3)*600)}catch(e){}}
 function scheduleAdvance(){if(!room)return;
  const key=room.phase+'|'+(room.moveAt||0)+'|'+(room.levelDoneAt||0);
  if(key===scheduledKey)return;scheduledKey=key;clearTimeout(advanceTimer);
@@ -341,7 +347,7 @@ function scheduleAdvance(){if(!room)return;
 async function advanceAfterMove(){if(!room||room.phase!=='moving')return;
  try{await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
   if(r.status!=='playing'||r.phase!=='moving')return;
-  if(r.players[r.turn].id!==me.id&&Date.now()-(r.moveAt||0)<9000)return;
+  if(!forceFlag&&r.players[r.turn].id!==me.id&&Date.now()-(r.moveAt||0)<15000)return;forceFlag=false;
   const players=r.players.map(p=>({...p}));const p=players[r.turn];let upd={players};
   if(p.pos>=PATH.length-1&&!p.finished){p.finished=true;
    p.rank=1;p.cups=(p.cups||0)+1}
@@ -365,7 +371,7 @@ async function nextLevel(){if(!room||room.phase!=='levelDone')return;
   players.forEach(p=>{p.pos=0;p.finished=false;p.rank=0});
   const first=players.findIndex(p=>!p.left);
   tx.update(ref,{players,level:(r.level||1)+1,turn:first<0?0:first,phase:'roll',dice:0,pendingQ:0})})}catch(e){}}
-function getQuestion(){const qs=game.set.questions;let q=qs[Math.min(room.qIndex-1,qs.length-1)];
+function getQuestion(){const qs=game.set.questions;let q=qs[Math.max(0,Math.min(room.qIndex-1,qs.length-1))]||qs[0];
  q=JSON.parse(JSON.stringify(q));
  if(q.type==='single'&&(q.options||[]).length<4){
   const pool=[...new Set(qs.flatMap(x=>x.options||[]))];
@@ -409,7 +415,7 @@ async function judge(ok){if(!myTurn()||room.phase!=='question')return;
    if(leftQ>0&&p.pos<PATH.length-1){upd.phase='question';upd.qIndex=(r.qIndex||0)+1}
    else upd.phase='moving';
    if(p.pos>=PATH.length-1){upd.phase='moving'}
-   tx.update(ref,upd)})},1400)}
+   tx.update(ref,upd)});setTimeout(advanceAfterMove,2200)},1400)}
 async function saveMyResult(){if(saved)return;saved=true;
  const p=room.players.find(x=>x.id===me.id);if(!p)return;
  const seconds=room.startedAt?Math.round((Date.now()-room.startedAt)/1000):0;
