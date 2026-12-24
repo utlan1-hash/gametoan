@@ -295,6 +295,9 @@ setInterval(async()=>{if(!room||!me||room.status!=='playing')return;
   else if((players[r.turn].left||players[r.turn].finished)&&r.phase!=='moving'){
    upd.turn=nextActive(players,r.turn);upd.phase='roll';upd.pendingQ=0}
   tx.update(ref,upd)})}catch(e){}},5000);
+setInterval(()=>{if(!room||room.status!=='playing')return;
+ if(room.phase==='moving'&&Date.now()-(room.moveAt||0)>4200)advanceAfterMove();
+ else if(room.phase==='levelDone'&&Date.now()-(room.levelDoneAt||0)>5000)nextLevel()},2000);
 function myTurn(){return room.players[room.turn]&&room.players[room.turn].id===me.id}
 function render(){if(!room)return;
  if(room.status==='waiting'){show('wait');$('roomCode').textContent=roomCode;
@@ -323,7 +326,10 @@ async function roll(){if(!myTurn()||room.phase!=='roll')return;
   p.pos=Math.min(PATH.length-1,p.pos+d);
   let crossed=0;for(let k=from+1;k<=p.pos;k++)if(QTILES.has(k))crossed++;
   tx.update(ref,{players,dice:d,phase:'moving',answeredMove:false,pendingQ:crossed,moveAt:Date.now()})})}
-function scheduleAdvance(){clearTimeout(advanceTimer);if(!room)return;
+let scheduledKey='';
+function scheduleAdvance(){if(!room)return;
+ const key=room.phase+'|'+(room.moveAt||0)+'|'+(room.levelDoneAt||0);
+ if(key===scheduledKey)return;scheduledKey=key;clearTimeout(advanceTimer);
  if(room.phase==='moving')advanceTimer=setTimeout(advanceAfterMove,myTurn()?3400:8000);
  else if(room.phase==='levelDone')advanceTimer=setTimeout(nextLevel,4500)}
 async function advanceAfterMove(){if(!room||room.phase!=='moving')return;
@@ -389,8 +395,10 @@ async function judge(ok){if(!myTurn()||room.phase!=='question')return;
  setTimeout(async()=>{await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
    if(r.phase!=='question'||r.players[r.turn].id!==me.id)return;
    const players=r.players.map(p=>({...p}));const p=players[r.turn];
+   const fromPos=p.pos;
    if(ok){p.correct++;p.points=(p.points||0)+10;p.pos=Math.min(PATH.length-1,p.pos+2)}else{p.wrong++;p.pos=Math.max(0,p.pos-1)}
-   const leftQ=Math.max(0,(r.pendingQ||1)-1);
+   let bonusQ=0;if(ok)for(let k=fromPos+1;k<=p.pos;k++)if(QTILES.has(k))bonusQ++;
+   const leftQ=Math.max(0,(r.pendingQ||1)-1)+bonusQ;
    let upd={players,pendingQ:leftQ,moveAt:Date.now()};
    if(leftQ>0&&p.pos<PATH.length-1){upd.phase='question';upd.qIndex=(r.qIndex||0)+1}
    else upd.phase='moving';
