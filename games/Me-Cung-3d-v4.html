@@ -292,11 +292,12 @@ setInterval(async()=>{if(!room||!me||room.status!=='playing')return;
    else if(p.lastSeen&&Date.now()-p.lastSeen>20000&&!p.left){p.left=true;changed=true}});
   if(!changed)return;let upd={players};
   if(players.every(p=>p.left)){upd.status='finished';upd.winner='Tất cả đã thoát game';upd.phase='done'}
-  else if((players[r.turn].left||players[r.turn].finished)&&r.phase!=='moving'){
+  else if((players[r.turn].left||players[r.turn].finished)&&r.phase==='roll'){
    upd.turn=nextActive(players,r.turn);upd.phase='roll';upd.pendingQ=0}
   tx.update(ref,upd)})}catch(e){}},5000);
 setInterval(()=>{if(!room||room.status!=='playing')return;
- if(room.phase==='moving'&&Date.now()-(room.moveAt||0)>4200)advanceAfterMove();
+ if(room.phase==='dice'&&Date.now()-(room.moveAt||0)>7000)advanceDice();
+ else if(room.phase==='moving'&&Date.now()-(room.moveAt||0)>9500)advanceAfterMove();
  else if(room.phase==='levelDone'&&Date.now()-(room.levelDoneAt||0)>5000)nextLevel()},2000);
 function myTurn(){return room.players[room.turn]&&room.players[room.turn].id===me.id}
 function render(){if(!room)return;
@@ -322,20 +323,25 @@ async function roll(){if(!myTurn()||room.phase!=='roll')return;
  const d=1+Math.floor(Math.random()*6);lastDice=0;spinDice(d);sDice();
  await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
   if(r.status!=='playing'||r.phase!=='roll'||r.players[r.turn].id!==me.id)return;
+  tx.update(ref,{dice:d,pendingDice:d,phase:'dice',moveAt:Date.now()})})}
+async function advanceDice(){if(!room||room.phase!=='dice')return;
+ try{await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
+  if(r.status!=='playing'||r.phase!=='dice')return;
+  if(r.players[r.turn].id!==me.id&&Date.now()-(r.moveAt||0)<6000)return;
   const players=r.players.map(p=>({...p}));const p=players[r.turn];const from=p.pos;
-  p.pos=Math.min(PATH.length-1,p.pos+d);
+  p.pos=Math.min(PATH.length-1,p.pos+(r.pendingDice||0));
   let crossed=0;for(let k=from+1;k<=p.pos;k++)if(QTILES.has(k))crossed++;
-  tx.update(ref,{players,dice:d,phase:'moving',answeredMove:false,pendingQ:crossed?1:0,moveAt:Date.now()})})}
-let scheduledKey='';
+  tx.update(ref,{players,phase:'moving',answeredMove:false,pendingQ:crossed?1:0,moveAt:Date.now()})})}catch(e){}}
 function scheduleAdvance(){if(!room)return;
  const key=room.phase+'|'+(room.moveAt||0)+'|'+(room.levelDoneAt||0);
  if(key===scheduledKey)return;scheduledKey=key;clearTimeout(advanceTimer);
- if(room.phase==='moving')advanceTimer=setTimeout(advanceAfterMove,myTurn()?3400:8000);
+ if(room.phase==='dice')advanceTimer=setTimeout(advanceDice,myTurn()?1500:7000);
+ else if(room.phase==='moving')advanceTimer=setTimeout(advanceAfterMove,myTurn()?3800:9000);
  else if(room.phase==='levelDone')advanceTimer=setTimeout(nextLevel,4500)}
 async function advanceAfterMove(){if(!room||room.phase!=='moving')return;
  try{await db.runTransaction(async tx=>{const ref=roomRef(),r=(await tx.get(ref)).data();
   if(r.status!=='playing'||r.phase!=='moving')return;
-  if(r.players[r.turn].id!==me.id&&Date.now()-(r.moveAt||0)<7500)return;
+  if(r.players[r.turn].id!==me.id&&Date.now()-(r.moveAt||0)<9000)return;
   const players=r.players.map(p=>({...p}));const p=players[r.turn];let upd={players};
   if(p.pos>=PATH.length-1&&!p.finished){p.finished=true;
    p.rank=1;p.cups=(p.cups||0)+1}
