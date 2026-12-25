@@ -45,7 +45,7 @@ button{background:#2563eb;border-color:#1e40af}
 <button onclick="needLogin('results')">🏆 Kết quả học sinh</button>
 <button onclick="needLogin('settings')">⚙️ Cài đặt game</button>
 <button onclick="needLogin('settings')">🔗 Áp dụng &amp; mở trò chơi</button>
-</nav><button class="auth" onclick="show('home');setMode('teacher');document.getElementById('gvLogin').scrollIntoView({behavior:'smooth'})">Giáo viên đăng nhập / đăng ký</button></header><div class="wrap">
+</nav><button class="auth" id="authBtn" onclick="authClick()">Giáo viên đăng nhập / đăng ký</button><button id="logoutBtn" class="hidden" onclick="logout()">Đăng xuất</button></header><div class="wrap">
 <div class="hero2" id="hero"><div>
 <p style="font-weight:800;color:#2563eb;margin:0">💣 GAME ÔN TẬP · BÃI MÌN KIẾN THỨC</p>
 <h1>Trả lời nhanh,<br><span>ghi điểm lớn</span></h1>
@@ -125,6 +125,9 @@ button{background:#2563eb;border-color:#1e40af}
 
  <div id="tab-settings" class="hidden"><h3>Cài đặt game</h3>
   <label>Bộ câu hỏi áp vào game</label><select id="activeSet"></select>
+  <label>Chỉ định game cho học sinh</label><select id="assignedGame" onchange="updateStudentLink()"></select>
+  <label>Link gửi học sinh (mở link là vào chọn lớp, hoặc đặt tên để chơi)</label><input id="studentLink" readonly>
+  <button type="button" class="alt" onclick="copyStudentLink()">📋 Sao chép link cho học sinh</button>
   <label>Điểm cộng khi đúng</label><input id="ptsC" type="number">
   <label>Điểm trừ khi sai</label><input id="ptsW" type="number">
   <label>Lớp được chơi (ghi tên lớp cách nhau dấu phẩy; để trống = mọi lớp và chơi tự do)</label><input id="allowed" placeholder="Ví dụ: 6A1, 6A2">
@@ -175,10 +178,10 @@ async function login(){const u=cleanU($('u').value),p=$('p').value;const doc=awa
  me={username:u,...t};if(t.mustChange){show('changePass');return}openTeacher()}
 async function doChangePass(){const a=$('np1').value,b=$('np2').value;if(a.length<6||a!==b){$('cmsg').innerHTML='<span class="err">Mật khẩu mới từ 6 kí tự và hai ô phải giống nhau.</span>';return}
  const salt=code6()+code6();await db.collection('teachers').doc(me.username).update({salt,passHash:await hash(salt+a),mustChange:false});me.mustChange=false;openTeacher()}
-function logout(){me=null;myData=null;show('home')}
+function logout(){me=null;myData=null;updateAuth();show('home')}
 async function openTeacher(){const d=await db.collection('teacherData').doc(me.username).get();myData=d.exists?d.data():blankData();
  $('tHello').textContent='Xin chào '+me.displayName;$('tCode').textContent=me.gameCode;
- $('adminTab').classList.toggle('hidden',me.username!=='admin');show('teacher');renderAll()}
+ $('adminTab').classList.toggle('hidden',me.username!=='admin');updateAuth();show('home');renderAll()}
 async function saveData(){await db.collection('teacherData').doc(me.username).set(myData)}
 function renderAll(){renderSets();renderClasses();renderResults();renderSettings();if(window.MathJax)MathJax.typesetPromise()}
 function renderSets(){$('setList').innerHTML=myData.sets.map(s=>`<p><button class="${curSet===s.id?'':'ghost'}" onclick="curSet=${s.id};renderSets()">${s.name} (${s.questions.length} câu)${myData.activeSetId===s.id?' ⭐ đang áp vào game':''}</button><button class="danger" onclick="delSet(${s.id})">Xóa bộ</button></p>`).join('')||'<p>Chưa có bộ câu hỏi nào.</p>';
@@ -246,10 +249,10 @@ function renderResults(){$('resultList').innerHTML=myData.results.length?'<table
 async function clearResults(){if(!confirm('Xóa tất cả kết quả?'))return;myData.results=[];await saveData();renderAll()}
 function renderSettings(){const s=myData.settings;$('ptsC').value=s.pointsCorrect;$('ptsW').value=s.pointsWrong;$('allowed').value=(s.allowedClasses||[]).join(', ');
  $('music').value=s.musicTrack;$('musicOn').checked=s.musicEnabled;$('vol').value=s.musicVolume;$('sfxOn').checked=s.sfxEnabled;
- $('smsg').textContent=myData.published?'Game đang MỞ cho học sinh. Mã game: '+me.gameCode:'Game đang đóng.'}
+ loadAssignedGames();$('smsg').textContent=myData.published?'Game đang MỞ cho học sinh. Mã game: '+me.gameCode:'Game đang đóng.'}
 async function saveSettings(open){myData.activeSetId=Number($('activeSet').value)||null;
  myData.settings={pointsCorrect:Number($('ptsC').value)||10,pointsWrong:Number($('ptsW').value)||0,
- allowedClasses:$('allowed').value.split(',').map(x=>x.trim()).filter(Boolean),
+ allowedClasses:$('allowed').value.split(',').map(x=>x.trim()).filter(Boolean),assignedGame:$('assignedGame').value,
  musicTrack:$('music').value,musicEnabled:$('musicOn').checked,musicVolume:Number($('vol').value)||50,sfxEnabled:$('sfxOn').checked};
  myData.published=open;await saveData();renderAll();$('smsg').innerHTML=open?'<span class="ok">Đã áp bộ câu hỏi và MỞ game. Gửi mã '+me.gameCode+' cho học sinh.</span>':'Đã đóng game.'}
 async function sendSupport(){const u=cleanU($('fu').value);if(!u)return;
@@ -272,7 +275,7 @@ async function joinGame(){const code=$('code').value.trim().toUpperCase();const 
  if(!data||!data.published){$('msg').innerHTML='<span class="err">Giáo viên chưa mở game.</span>';return}
  const set=data.sets.find(s=>s.id===data.activeSetId);
  if(!set||!set.questions.length){$('msg').innerHTML='<span class="err">Bộ câu hỏi chưa có câu nào.</span>';return}
- game={username,teacherName:t.displayName,data,set};
+ game={username,teacherName:t.displayName,data,set,assignedGame:(new URLSearchParams(location.search).get('game')||data.settings.assignedGame||'')};
  $('stTitle').textContent='Game của '+t.displayName+' — '+set.name;
  const allowed=data.settings.allowedClasses||[];
  const classes=data.classes.filter(c=>!allowed.length||allowed.includes(c.name));
@@ -293,6 +296,7 @@ function startPlay(){const className=$('stClass').value;let name=$('stName').val
   if(name.length<2){$('stmsg').innerHTML='<span class="err">Hãy nhập tên của em.</span>';return}
   if(BAD.some(w=>name.toLowerCase().includes(w))){$('stmsg').innerHTML='<span class="err">Tên không phù hợp, hãy nhập tên thật của em.</span>';return}}
  if(!name){$('stmsg').innerHTML='<span class="err">Hãy chọn tên của em trong danh sách.</span>';return}
+ if(game.assignedGame&&!/do-min\.html$/i.test(game.assignedGame)){location.href=game.assignedGame+'?code='+encodeURIComponent($('code').value.trim().toUpperCase())+'&class='+encodeURIComponent(className||'')+'&name='+encodeURIComponent(name);return}
  const qs=shuffle(game.set.questions).map(q=>{const idx=q.type==='order'?shuffle(q.options.map((_,i)=>i)):shuffle(q.options.map((_,i)=>i));
   return{...q,correctOrder:q.options,options:idx.map(i=>q.options[i]),correctIndexes:(q.correctIndexes||[]).map(i=>idx.indexOf(i))}});
  playState={name,className:className||'Tự do',qs,i:0,score:0,correct:0,start:Date.now(),picked:[],order:[]};
@@ -342,6 +346,18 @@ function setMode(m){$('studentHome').classList.toggle('hidden',m!=='student');
  $('modeStudent').className=m==='student'?'':'ghost';
  $('modeTeacher').className=m==='teacher'?'':'ghost';
  localStorage.setItem('homeMode',m)}
+function updateAuth(){const b=$('authBtn');if(me){b.textContent='👩‍🏫 '+(me.displayName||me.username)+' ('+me.username+')';$('logoutBtn').classList.remove('hidden')}else{b.textContent='Giáo viên đăng nhập / đăng ký';$('logoutBtn').classList.add('hidden')}}
+function authClick(){if(me){show('home');window.scrollTo({top:0,behavior:'smooth'});return}show('home');setMode('teacher');document.getElementById('gvLogin').scrollIntoView({behavior:'smooth'})}
+async function loadAssignedGames(){const sel=$('assignedGame');if(!sel)return;let files=[];
+ for(const dir of ['games','game']){try{const r=await fetch('https://api.github.com/repos/'+REPO+'/contents/'+dir+'?t='+Date.now(),{cache:'no-store'});
+  if(r.ok){const list=(await r.json()).filter(f=>f.type==='file'&&/\.html$/i.test(f.name)).map(f=>dir+'/'+f.name);if(list.length){files=list;break}}}catch(e){}}
+ if(!files.length)files=['games/do-min.html','games/lat-the-tri-nho.html','games/Rubik_Goi_Ten_Hoc_Sinh.html'];
+ const cur=myData&&myData.settings?myData.settings.assignedGame:'';
+ sel.innerHTML='<option value="">Học sinh tự chọn game ở trang chủ</option>'+files.map(f=>'<option value="'+f+'"'+(f===cur?' selected':'')+'>'+prettyName(f.split('/').pop())+'</option>').join('');
+ updateStudentLink()}
+function updateStudentLink(){const g=$('assignedGame')?$('assignedGame').value:'';const base=location.href.split('?')[0].split('#')[0];
+ $('studentLink').value=base+'?code='+(me?me.gameCode:'')+(g?'&game='+encodeURIComponent(g):'')}
+function copyStudentLink(){updateStudentLink();navigator.clipboard.writeText($('studentLink').value);$('smsg').innerHTML='<span class="ok">Đã sao chép link cho học sinh.</span>'}
 function needLogin(dest){if(me){show('teacher');tab(dest);return}setMode('teacher');
  $('gvmsg').innerHTML='<span class="err">Giáo viên đăng nhập / đăng ký ở mục cuối trang này trước nhé.</span>';
  $('gvLogin').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('u').focus(),500)}
@@ -361,123 +377,265 @@ function playGameFile(f){const code=$('code').value.trim().toUpperCase();
  if(!code){$('msg').innerHTML='<span class="err">Nhập mã game của giáo viên ở ô phía trên trước nhé.</span>';
   window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>$('code').focus(),500);return}
  localStorage.setItem('gameCode',code);location.href=f+'?code='+encodeURIComponent(code)}
-loadGameFolder();if(new URLSearchParams(location.search).get('admin')!=='1'){var at=document.getElementById('adminTab');if(at)at.style.display='none'}
+loadGameFolder();
+(async function(){const q=new URLSearchParams(location.search);const c=(q.get('code')||'').toUpperCase();if(!c)return;
+ $('code').value=c;localStorage.setItem('gameCode',c);
+ let g=q.get('game')||'';
+ if(!g){try{const cd=await db.collection('gameCodes').doc(c).get();
+   if(cd.exists){const td=await db.collection('teacherData').doc(cd.data().username).get();
+    if(td.exists)g=(td.data().settings||{}).assignedGame||''}}catch(e){}}
+ if(g&&!/do-min\.html$/i.test(g)){location.replace(g+'?code='+encodeURIComponent(c));return}
+ setMode('student');joinGame()})();if(new URLSearchParams(location.search).get('admin')!=='1'){var at=document.getElementById('adminTab');if(at)at.style.display='none'}
 setMode(new URLSearchParams(location.search).get('gv')?'teacher':(localStorage.getItem('homeMode')||'student'));
 </script>
 <style>
-#btnHome{position:fixed;top:12px;left:12px;z-index:9998;background:#2563eb;color:#fff;
- border:0;border-radius:99px;padding:11px 18px;font:800 16px inherit;cursor:pointer;
- box-shadow:0 6px 18px rgba(0,0,0,.25)}
-#btnHome:hover{background:#1d4ed8}
-/* Vào từng trang: ẩn phần trang chủ và danh sách game, chỉ chừa mục của trang đó */
+#btnHome{position:fixed;top:64px;left:12px;z-index:9998;background:#2563eb;color:#fff;border:0;
+ border-radius:99px;padding:10px 16px;font:800 15px inherit;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 body.in-page #hero,body.in-page #gamesSection{display:none!important}
-.dm-crud{background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;padding:12px 14px;margin:12px 0}
-.dm-crud h4{margin:4px 0 10px}
-.dm-crud button{margin:2px 3px;padding:7px 12px;border-radius:9px;cursor:pointer}
-.dm-crud .row{padding:7px 0;border-bottom:1px dashed #e2e8f0}
-/* Nhạc dùng chung: hiện khoảng 5 bài, còn lại cuộn */
-#musicList{max-height:230px;overflow-y:auto;border:1.5px solid #e2e8f0;border-radius:12px;padding:6px}
-#musicList button{display:block;width:100%;text-align:left;margin:3px 0;padding:11px 14px;
- border-radius:10px;border:1.5px solid #e2e8f0;background:#fff;cursor:pointer;font:inherit}
-#musicList button.sel{background:#dbeafe;border-color:#2563eb;font-weight:800}
+body.logged-in #gvLogin{display:none!important}
+#setList,#qList,#classList{display:none!important}
+.dm-card{background:rgba(255,255,255,.55);backdrop-filter:blur(6px);border:1.5px solid rgba(220,38,38,.45);
+ border-radius:14px;padding:14px 16px;margin:12px 0;color:#0f172a}
+.dm-card.sel{background:rgba(254,226,226,.55)}
+.dm-card b.t{font-size:18px;color:#0f172a}
+.dm-btns{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap}
+.dm-btns button{flex:1 1 160px;border:0;border-radius:99px;padding:13px;font:800 16px inherit;cursor:pointer;color:#fff}
+.dm-blue{background:#1d4ed8}.dm-dark{background:#334155}.dm-red{background:#dc2626}.dm-green{background:#15803d}
+.dm-create{display:flex;gap:14px;margin:14px 0;flex-wrap:wrap}
+.dm-create input{flex:1 1 240px;padding:14px;border:1.5px solid #94a3b8;border-radius:12px;
+ background:rgba(255,255,255,.65);color:#0f172a;font:inherit}
+.dm-create button{flex:1 1 200px;border:0;border-radius:12px;padding:14px;font:800 17px inherit;color:#fff;cursor:pointer}
+.dm-q{background:rgba(255,255,255,.6);border:1.5px solid #cbd5e1;border-radius:14px;
+ padding:14px 16px;margin:12px 0;color:#0f172a;line-height:1.5}
+.dm-students{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:12px}
+.dm-st{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.65);
+ border:1px solid #cbd5e1;border-radius:10px;padding:8px 10px;color:#0f172a}
+.dm-st span{flex:1}
+.dm-st button{border:0;border-radius:8px;padding:7px 12px;font:800 14px inherit;color:#fff;cursor:pointer}
 </style>
 <script>
 (function(){
  var home=document.createElement('button');home.id='btnHome';home.textContent='🏠 Trang chủ';
- home.onclick=function(){show('home');
-  var g=document.getElementById('gamesSection');if(g)g.scrollIntoView({behavior:'smooth'})};
- document.body.appendChild(home);
+ home.onclick=function(){show('home')};document.body.appendChild(home);
  function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){
   return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
- function data(){try{return myData}catch(e){return null}}
- async function save(){await saveData();renderAll();refresh(true)}
- /* --- Ngân hàng câu hỏi: đổi tên, nhân bản bộ; sửa, nhân bản câu --- */
- window.dmRenameSet=async function(id){var d=data(),s=d.sets.find(x=>x.id===id);if(!s)return;
-  var n=prompt('Tên mới cho bộ câu hỏi:',s.name);if(n&&n.trim()){s.name=n.trim();await save()}};
- window.dmDupSet=async function(id){var d=data(),s=d.sets.find(x=>x.id===id);if(!s)return;
-  var c=JSON.parse(JSON.stringify(s));c.id=Date.now();c.name=s.name+' (bản sao)';
-  d.sets.push(c);await save()};
- window.dmEditQ=async function(i){var d=data(),s=d.sets.find(x=>x.id===curSet);if(!s)return;
-  var q=s.questions[i];var t=prompt('Sửa nội dung câu hỏi:',q.question);
-  if(t===null)return;q.question=t;
+ var openClass=null,viewSet=null;
+ window.dmViewSet=function(id){viewSet=(viewSet===id?null:id);curSet=id;renderSets();refresh(true)};
+ window.dmRenameSet=async function(id){var s=myData.sets.find(x=>x.id===id);
+  var n=prompt('Tên mới cho bộ câu hỏi:',s.name);
+  if(n&&n.trim()){s.name=n.trim();await saveData();renderAll();refresh(true)}};
+ window.dmCreateSet=async function(){var v=document.getElementById('dmNewSet').value.trim();
+  if(!v)return;document.getElementById('newSet').value=v;await addSet();refresh(true)};
+ window.dmEditQ=async function(i){var s=myData.sets.find(x=>x.id===viewSet);if(!s)return;
+  var q=s.questions[i],t=prompt('Sửa nội dung câu hỏi:',q.question);if(t===null)return;q.question=t;
   if(q.options&&q.options.length){
    var o=prompt('Các đáp án, cách nhau bằng dấu | :',q.options.join(' | '));
    if(o!==null)q.options=o.split('|').map(x=>x.trim()).filter(Boolean);
-   var c=prompt('Đáp án đúng (ghi đúng chữ của đáp án, nhiều đáp án cách nhau bằng |):',
-    (q.correct||[]).join(' | '));
+   var c=prompt('Đáp án đúng (ghi đúng chữ đáp án, nhiều đáp án cách nhau bằng |):',(q.correct||[]).join(' | '));
    if(c!==null)q.correct=c.split('|').map(x=>x.trim()).filter(Boolean);}
-  await save()};
- window.dmDupQ=async function(i){var d=data(),s=d.sets.find(x=>x.id===curSet);if(!s)return;
-  s.questions.splice(i+1,0,JSON.parse(JSON.stringify(s.questions[i])));await save()};
- /* --- Lớp và học sinh: đổi tên lớp, thêm/sửa/xóa từng học sinh --- */
- window.dmRenameClass=async function(n){var d=data(),c=d.classes.find(x=>x.name===n);if(!c)return;
-  var v=prompt('Tên lớp mới:',c.name);if(v&&v.trim()){c.name=v.trim();await save()}};
- window.dmAddStudent=async function(n){var d=data(),c=d.classes.find(x=>x.name===n);if(!c)return;
+  await saveData();renderAll();refresh(true)};
+ window.dmViewClass=function(n){openClass=(openClass===n?null:n);refresh(true)};
+ window.dmEditClass=async function(n){var c=myData.classes.find(x=>x.name===n);
+  var v=prompt('Tên lớp mới:',c.name);
+  if(v&&v.trim()){c.name=v.trim();openClass=c.name;await saveData();renderAll();refresh(true)}};
+ window.dmCreateClass=async function(){
+  var n=document.getElementById('dmNewClass').value.trim();if(!n)return;
+  if(myData.classes.some(c=>c.name===n)){alert('Lớp này đã có rồi.');return}
+  var students=document.getElementById('dmNewStudents').value.split(/\r?\n/)
+   .map(x=>x.replace(/^\d+\s*[.)\-:]\s*/,'').trim()).filter(x=>x.length>=2);
+  myData.classes.push({name:n,note:document.getElementById('dmClassNote').value.trim(),students:students});
+  await saveData();renderAll();refresh(true)};
+ window.dmAddStudent=async function(n){var c=myData.classes.find(x=>x.name===n);
   var v=prompt('Tên học sinh thêm vào lớp '+n+':');
-  if(v&&v.trim()){c.students.push(v.trim());await save()}};
- window.dmEditStudent=async function(n,i){var d=data(),c=d.classes.find(x=>x.name===n);if(!c)return;
+  if(v&&v.trim()){c.students.push(v.trim());await saveData();renderAll();refresh(true)}};
+ window.dmEditStudent=async function(n,i){var c=myData.classes.find(x=>x.name===n);
   var v=prompt('Sửa tên học sinh:',c.students[i]);
-  if(v&&v.trim()){c.students[i]=v.trim();await save()}};
- window.dmDelStudent=async function(n,i){var d=data(),c=d.classes.find(x=>x.name===n);if(!c)return;
+  if(v&&v.trim()){c.students[i]=v.trim();await saveData();renderAll();refresh(true)}};
+ window.dmDelStudent=async function(n,i){var c=myData.classes.find(x=>x.name===n);
   if(confirm('Xóa học sinh '+c.students[i]+' khỏi lớp '+n+'?')){
-   c.students.splice(i,1);await save()}};
- /* --- Kết quả: xóa từng dòng --- */
- window.dmDelResult=async function(i){var d=data();if(!d)return;
-  if(confirm('Xóa kết quả này?')){d.results.splice(i,1);await save()}};
- function box(id,parent){var e=document.getElementById(id);
-  if(!e){e=document.createElement('div');e.id=id;e.className='dm-crud';
-   var p=document.getElementById(parent);if(p)p.appendChild(e)}return e}
+   c.students.splice(i,1);await saveData();renderAll();refresh(true)}};
+ function box(id,parent,before){var e=document.getElementById(id);
+  if(!e){e=document.createElement('div');e.id=id;var p=document.getElementById(parent);
+   if(!p)return e;var b=before&&document.getElementById(before);
+   if(b)p.insertBefore(e,b);else p.appendChild(e)}return e}
  var sig='';
  function refresh(force){
-  var d=data();
+  var logged=false;try{logged=!!me}catch(e){}
+  document.body.classList.toggle('logged-in',logged);
+  if(logged){var b=document.getElementById('authBtn');
+   if(b)b.textContent='👩‍🏫 '+(me.displayName||me.username);
+   var lo=document.getElementById('logoutBtn');if(lo)lo.classList.remove('hidden')}
   var inPage=['teacher','student','play','finish','forgot','changePass'].some(function(id){
    var e=document.getElementById(id);return e&&!e.classList.contains('hidden')});
   document.body.classList.toggle('in-page',inPage);
-  /* Nhạc dùng chung: danh sách cuộn, hiện khoảng 5 bài */
-  var sel=document.getElementById('music');
-  if(sel&&!document.getElementById('musicList')){
-   var lab=document.createElement('p');
-   lab.innerHTML='<b>🎵 Nhạc dùng chung cho tất cả giáo viên</b> '+
-    '<span class="small">(hiện 5 bài, cuộn để xem thêm)</span>';
-   var list=document.createElement('div');list.id='musicList';
-   sel.parentNode.insertBefore(lab,sel);sel.parentNode.insertBefore(list,sel);
-   sel.style.display='none';
-  }
-  if(sel){var list=document.getElementById('musicList');
-   var opts=[].map.call(sel.options,function(o){return o.value+'|'+o.textContent}).join(';');
-   if(list.dataset.opts!==opts){list.dataset.opts=opts;
-    list.innerHTML=[].map.call(sel.options,function(o){
-     return '<button type="button" data-v="'+esc(o.value)+'">🎵 '+esc(o.textContent)+'</button>'}).join('');
-    list.querySelectorAll('button').forEach(function(b){
-     b.onclick=function(){sel.value=b.dataset.v;refresh(true)}})}
-   list.querySelectorAll('button').forEach(function(b){
-    b.classList.toggle('sel',b.dataset.v===sel.value)})}
+  var d=null;try{d=myData}catch(e){}
   if(!d)return;
-  var s2=JSON.stringify([d.sets.map(x=>[x.id,x.name,x.questions.length]),curSet,
-   d.classes.map(c=>[c.name,c.students]),d.results.length]);
+  var s2=JSON.stringify([d.sets.map(x=>[x.id,x.name,x.questions]),viewSet,
+   d.classes,openClass]);
   if(!force&&s2===sig)return;sig=s2;
-  var set=d.sets.find(x=>x.id===curSet);
-  box('crudSets','tab-sets').innerHTML='<h4>✏️ Thêm, bớt, chỉnh sửa bộ và câu hỏi</h4>'+
-   d.sets.map(function(x){return '<div class="row"><b>'+esc(x.name)+'</b> ('+x.questions.length+' câu) '+
-    '<button onclick="dmRenameSet('+x.id+')">Đổi tên bộ</button>'+
-    '<button onclick="dmDupSet('+x.id+')">Nhân bản bộ</button></div>'}).join('')+
-   (set?'<p><b>Câu hỏi trong bộ đang chọn:</b></p>'+set.questions.map(function(q,i){
-    return '<div class="row">'+(i+1)+'. '+esc(q.question)+
-     ' <button onclick="dmEditQ('+i+')">Sửa câu</button>'+
-     '<button onclick="dmDupQ('+i+')">Nhân bản câu</button></div>'}).join(''):'');
-  box('crudClasses','tab-classes').innerHTML='<h4>✏️ Thêm, bớt, chỉnh sửa lớp và học sinh</h4>'+
-   d.classes.map(function(c){return '<div class="row"><b>'+esc(c.name)+'</b> ('+c.students.length+' HS) '+
-    '<button onclick="dmRenameClass(\''+esc(c.name)+'\')">Đổi tên lớp</button>'+
-    '<button onclick="dmAddStudent(\''+esc(c.name)+'\')">+ Thêm học sinh</button><br>'+
-    c.students.map(function(n,i){return esc(n)+
-     ' <button onclick="dmEditStudent(\''+esc(c.name)+'\','+i+')">Sửa</button>'+
-     '<button onclick="dmDelStudent(\''+esc(c.name)+'\','+i+')">Xóa</button>'}).join(' · ')+
-    '</div>'}).join('');
-  box('crudResults','tab-results').innerHTML='<h4>✏️ Xóa từng kết quả</h4>'+
-   d.results.map(function(r,i){return '<div class="row">'+esc(r.name)+' · '+esc(r.className)+
-    ' · '+r.score+' điểm <button onclick="dmDelResult('+i+')">Xóa dòng này</button></div>'}).join('');
+  var set=d.sets.find(x=>x.id===viewSet);
+  box('dmSets','tab-sets','newSet').innerHTML=
+   d.sets.map(function(x){
+    return '<div class="dm-card'+(viewSet===x.id?' sel':'')+'"><b class="t">'+esc(x.name)+'</b> · '+x.questions.length+' câu'+
+    '<div class="dm-btns"><button class="dm-blue" onclick="dmViewSet('+x.id+')">👁 Xem câu hỏi</button>'+
+    '<button class="dm-dark" onclick="dmRenameSet('+x.id+')">✏️ Đổi tên</button>'+
+    '<button class="dm-red" onclick="delSet('+x.id+')">🗑 Xoá bộ</button></div></div>'}).join('')+
+   '<div class="dm-create"><input id="dmNewSet" placeholder="Tên bộ mới">'+
+   '<button class="dm-green" onclick="dmCreateSet()">➕ Tạo bộ</button></div>'+
+   (set?'<h3>❓ Bộ '+esc(set.name)+' ('+set.questions.length+' câu)</h3>'+
+    set.questions.map(function(q,i){
+     var letters='ABCD',opts=(q.options||[]).map(function(o,j){
+      return letters[j]+'. '+esc(o)}).join('&nbsp;&nbsp; ');
+     var ans=(q.correct||[]).map(function(c){
+      var j=(q.options||[]).indexOf(c);return j>=0?letters[j]:esc(c)}).join(', ');
+     return '<div class="dm-q"><b>Câu '+(i+1)+':</b> '+esc(q.question)+
+      (opts?'<br>'+opts:'')+(ans?'<br>Đáp án: <b>'+ans+'</b>':'')+
+      '<div class="dm-btns"><button class="dm-dark" onclick="dmEditQ('+i+')">✏️ Sửa</button>'+
+      '<button class="dm-red" onclick="delQ('+i+')">🗑 Xoá</button></div></div>'}).join(''):'');
+  box('dmClasses','tab-classes','newClass').innerHTML=
+   d.classes.map(function(c){
+    return '<div class="dm-card"><b class="t">'+esc(c.name)+'</b> · '+c.students.length+' học sinh'+
+    (c.note?' · '+esc(c.note):'')+
+    '<div class="dm-btns"><button class="dm-blue" onclick="dmViewClass(\''+esc(c.name)+'\')">👁 Xem học sinh</button>'+
+    '<button class="dm-dark" onclick="dmEditClass(\''+esc(c.name)+'\')">✏️ Sửa lớp</button>'+
+    '<button class="dm-red" onclick="delClass(\''+esc(c.name)+'\')">🗑 Xoá lớp</button></div>'+
+    (openClass===c.name?
+     '<div class="dm-btns"><button class="dm-green" onclick="dmAddStudent(\''+esc(c.name)+'\')">➕ Thêm học sinh</button></div>'+
+     '<div class="dm-students">'+c.students.map(function(n,i){
+      return '<div class="dm-st"><span>'+(i+1)+'. '+esc(n)+'</span>'+
+      '<button class="dm-dark" onclick="dmEditStudent(\''+esc(c.name)+'\','+i+')">Sửa</button>'+
+      '<button class="dm-red" onclick="dmDelStudent(\''+esc(c.name)+'\','+i+')">Xóa</button></div>'}).join('')+'</div>':'')+
+    '</div>'}).join('')+
+   '<h3>Tạo lớp mới</h3><div class="dm-create">'+
+   '<input id="dmNewClass" placeholder="Tên lớp, ví dụ 6A1">'+
+   '<input id="dmClassNote" placeholder="Ghi chú lớp"></div>'+
+   '<textarea id="dmNewStudents" rows="4" placeholder="Học sinh ban đầu, mỗi em một dòng" '+
+   'style="width:100%;box-sizing:border-box;padding:14px;border:1.5px solid #94a3b8;border-radius:12px;'+
+   'background:rgba(255,255,255,.65);color:#0f172a;font:inherit"></textarea>'+
+   '<div class="dm-create"><button class="dm-green" onclick="dmCreateClass()">➕ Tạo lớp</button></div>';
  }
  setInterval(refresh,600);refresh(true);
+})();
+</script>
+
+<style>
+#sharedMusic{max-height:230px;overflow-y:auto;border:1.5px solid #cbd5e1;border-radius:12px;
+ padding:6px;margin:6px 0 12px;background:rgba(255,255,255,.55)}
+#sharedMusic button{display:block;width:100%;text-align:left;margin:3px 0;padding:11px 14px;
+ border-radius:10px;border:1.5px solid #cbd5e1;background:rgba(255,255,255,.75);
+ color:#0f172a;cursor:pointer;font:inherit}
+#sharedMusic button.sel{background:#dbeafe;border-color:#2563eb;font-weight:800}
+</style>
+<script>
+/* Nhạc dùng chung cho tất cả giáo viên: tự đọc thư mục music trên GitHub */
+(function(){
+ var sel=document.getElementById('music');if(!sel)return;
+ var lab=document.createElement('label');
+ lab.textContent='🎵 Nhạc dùng chung cho tất cả giáo viên (hiện 5 bài, cuộn để xem thêm)';
+ var box=document.createElement('div');box.id='sharedMusic';
+ box.innerHTML='<p class="small">Đang đọc thư mục music...</p>';
+ sel.parentNode.insertBefore(lab,sel.nextSibling);
+ sel.parentNode.insertBefore(box,lab.nextSibling);
+ function mark(){box.querySelectorAll('button').forEach(function(b){
+  b.classList.toggle('sel',b.dataset.v===sel.value)})}
+ sel.addEventListener('change',mark);
+ fetch('https://api.github.com/repos/utlan1-hash/gametoan/contents/music?t='+Date.now(),
+  {cache:'no-store'}).then(function(r){return r.ok?r.json():[]}).then(function(list){
+  var files=(Array.isArray(list)?list:[]).filter(function(f){
+   return f.type==='file'&&/\.(mp3|wav|ogg|m4a)$/i.test(f.name)});
+  if(!files.length){box.innerHTML='<p class="small">Chưa có nhạc trong thư mục music. '+
+   'Đưa file nhạc vào thư mục music là ở đây tự hiện thêm.</p>';return}
+  box.innerHTML='';
+  files.forEach(function(f){
+   var url=f.download_url||('https://raw.githubusercontent.com/utlan1-hash/gametoan/main/music/'+
+    encodeURIComponent(f.name));
+   var val='custom:'+url;
+   if(!sel.querySelector('option[value="'+CSS.escape(val)+'"]')){
+    var o=document.createElement('option');o.value=val;
+    o.textContent='🎵 '+f.name.replace(/\.[^.]+$/,'');sel.appendChild(o)}
+   var b=document.createElement('button');b.type='button';b.dataset.v=val;
+   b.textContent='🎵 '+f.name.replace(/\.[^.]+$/,'');
+   b.onclick=function(){sel.value=val;mark()};
+   box.appendChild(b)});
+  try{if(myData&&myData.settings&&myData.settings.musicTrack)
+   sel.value=myData.settings.musicTrack}catch(e){}
+  mark();
+ }).catch(function(){box.innerHTML='<p class="small">Chưa đọc được thư mục music, thử tải lại trang.</p>'});
+ setInterval(mark,800);
+})();
+</script>
+
+<style>
+#roomSets{border:1.5px solid #cbd5e1;border-radius:12px;padding:8px;margin:6px 0 12px;
+ background:rgba(255,255,255,.55);max-height:230px;overflow-y:auto}
+#roomSets label{display:flex;gap:10px;align-items:center;padding:10px 12px;margin:3px 0;
+ border:1.5px solid #cbd5e1;border-radius:10px;background:rgba(255,255,255,.75);color:#0f172a;cursor:pointer}
+#roomSets input{width:auto}
+</style>
+<script>
+/* Áp mã tạo phòng: games/Ten-Game.html?code=MAGV&sets=id1,id2 */
+(function(){
+ var active=document.getElementById('activeSet');
+ var gameSel=document.getElementById('assignedGame');
+ var link=document.getElementById('studentLink');
+ if(!active||!gameSel||!link)return;
+ active.style.display='none';
+ var box=document.createElement('div');box.id='roomSets';
+ active.parentNode.insertBefore(box,active.nextSibling);
+ var hint=document.createElement('p');hint.className='small';
+ hint.textContent='Tích một hoặc nhiều bộ để trộn vào cùng một phòng.';
+ box.parentNode.insertBefore(hint,box.nextSibling);
+ function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){
+  return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function checkedIds(){return [].map.call(
+  box.querySelectorAll('input:checked'),function(i){return i.value})}
+ function buildLink(){
+  var ids=checkedIds();
+  if(ids.length)active.value=ids[0];
+  var base=location.href.split(/[?#]/)[0].replace(/index\.html$/,'');
+  if(!gameSel.value){link.value='';return}
+  link.value=base+gameSel.value+'?code='+(me?me.gameCode:'')+
+   (ids.length?'&sets='+ids.join(','):'');
+ }
+ window.updateStudentLink=buildLink;
+ window.copyStudentLink=function(){buildLink();link.select();
+  if(navigator.clipboard)navigator.clipboard.writeText(link.value);
+  else document.execCommand('copy');
+  var m=document.getElementById('smsg');
+  if(m)m.innerHTML='<span class="ok">Đã sao chép link phòng: '+esc(link.value)+'</span>'};
+ gameSel.addEventListener('change',buildLink);
+ var sig='';
+ function refresh(){
+  var d=null;try{d=myData}catch(e){}
+  if(!d)return;
+  var s2=JSON.stringify(d.sets.map(function(x){return[x.id,x.name,x.questions.length]}));
+  if(s2!==sig){sig=s2;
+   var keep=checkedIds();
+   if(!keep.length)keep=(d.activeSetIds&&d.activeSetIds.length?d.activeSetIds:
+    (d.activeSetId?[String(d.activeSetId)]:[])).map(String);
+   box.innerHTML=d.sets.length?d.sets.map(function(x){
+    return '<label><input type="checkbox" value="'+x.id+'"'+
+     (keep.indexOf(String(x.id))>=0?' checked':'')+'> <span><b>'+esc(x.name)+
+     '</b> · '+x.questions.length+' câu</span></label>'}).join(''):
+    '<p class="small">Chưa có bộ câu hỏi nào.</p>';
+   box.querySelectorAll('input').forEach(function(i){
+    i.addEventListener('change',buildLink)})}
+  if(gameSel.options.length<=1&&window.loadAssignedGames)loadAssignedGames();
+  buildLink();
+ }
+ var oldSave=window.saveSettings;
+ window.saveSettings=async function(open){
+  var ids=checkedIds().map(Number);
+  if(ids.length)active.value=ids[0];
+  await oldSave(open);
+  myData.activeSetIds=ids;
+  myData.settings.assignedGame=gameSel.value;
+  await saveData();buildLink();
+  var m=document.getElementById('smsg');
+  if(m&&open)m.innerHTML='<span class="ok">Đã áp mã tạo phòng và MỞ game. '+
+   'Gửi link này cho học sinh: '+esc(link.value)+'</span>';
+ };
+ setInterval(refresh,700);refresh();
 })();
 </script>
 </body></html>
