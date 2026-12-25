@@ -638,4 +638,80 @@ body.logged-in #gvLogin{display:none!important}
  setInterval(refresh,700);refresh();
 })();
 </script>
+
+<script>
+/* Tự quét toàn bộ kho gametoan tìm game và nhạc, kể cả thư mục lồng nhau */
+(function(){
+ var REPO='utlan1-hash/gametoan';
+ function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){
+  return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function tree(branch){
+  return fetch('https://api.github.com/repos/'+REPO+'/git/trees/'+branch+
+   '?recursive=1&t='+Date.now(),{cache:'no-store'})
+   .then(function(r){return r.ok?r.json():null})}
+ tree('main').then(function(d){return d&&d.tree?d:tree('master')}).then(function(d){
+  var paths=(d&&d.tree?d.tree:[]).filter(function(x){return x.type==='blob'})
+   .map(function(x){return x.path});
+  var games=paths.filter(function(p){
+   return /(^|\/)games?\/[^\/]+\.html$/i.test(p)&&!/index\.html$/i.test(p)});
+  if(!games.length)games=paths.filter(function(p){
+   return /\.html$/i.test(p)&&!/^index\.html$/i.test(p)&&
+    !/(^|\/)index\.html$/i.test(p)});
+  var music=paths.filter(function(p){
+   return /(^|\/)(music|nhac)\/[^\/]+\.(mp3|wav|ogg|m4a)$/i.test(p)});
+  if(!music.length)music=paths.filter(function(p){
+   return /\.(mp3|wav|ogg|m4a)$/i.test(p)});
+  var logged=false;try{logged=!!me}catch(e){}
+  var shown=games.filter(function(p){
+   return logged||!/rubik|goi[_-]?ten/i.test(p)});
+  var box=document.getElementById('gameFolder');
+  if(box&&shown.length){
+   box.innerHTML=shown.map(function(f){
+    var name=f.split('/').pop();
+    return '<div class="gamecard"><div class="gic">🎮</div><h3>'+
+     esc(name.replace(/\.html$/i,'').split(/[-_]/).map(function(w){
+      return w.charAt(0).toUpperCase()+w.slice(1)}).join(' '))+
+     '</h3><button onclick="playGameFile(\''+esc(f)+'\')">▶ Chơi ngay</button></div>'
+   }).join('')}
+  var sec=document.getElementById('gamesSection');
+  if(sec&&!document.getElementById('scanInfo')){
+   var info=document.createElement('p');info.id='scanInfo';info.className='small';
+   info.textContent='Đã đọc từ kho gametoan: '+games.length+' game, '+
+    music.length+' bài nhạc.'+(games.length?'':' Chưa thấy game nào trong kho này.')+
+    (music.length?'':' Chưa thấy nhạc nào trong kho này.');
+   sec.appendChild(info)}
+  var gameSel=document.getElementById('assignedGame');
+  if(gameSel&&games.length){
+   var cur=gameSel.value;
+   gameSel.innerHTML='<option value="">Học sinh tự chọn game ở trang chủ</option>'+
+    games.filter(function(p){return !/rubik|goi[_-]?ten/i.test(p)})
+     .map(function(f){return '<option value="'+esc(f)+'">'+
+      esc(f.split('/').pop())+'</option>'}).join('');
+   try{if(myData&&myData.settings&&myData.settings.assignedGame)
+    gameSel.value=myData.settings.assignedGame}catch(e){}
+   if(cur&&!gameSel.value)gameSel.value=cur;
+   if(window.updateStudentLink)updateStudentLink()}
+  var sel=document.getElementById('music'),mBox=document.getElementById('sharedMusic');
+  if(sel&&mBox&&music.length){
+   mBox.innerHTML='';
+   music.forEach(function(p){
+    var url='https://raw.githubusercontent.com/'+REPO+'/main/'+
+     p.split('/').map(encodeURIComponent).join('/');
+    var val='custom:'+url,name=p.split('/').pop().replace(/\.[^.]+$/,'');
+    if(![].some.call(sel.options,function(o){return o.value===val})){
+     var o=document.createElement('option');o.value=val;
+     o.textContent='🎵 '+name;sel.appendChild(o)}
+    var b=document.createElement('button');b.type='button';b.dataset.v=val;
+    b.textContent='🎵 '+name;
+    b.onclick=function(){sel.value=val;
+     mBox.querySelectorAll('button').forEach(function(x){
+      x.classList.toggle('sel',x===b)})};
+    mBox.appendChild(b)});
+   try{if(myData&&myData.settings&&myData.settings.musicTrack)
+    sel.value=myData.settings.musicTrack}catch(e){}
+   mBox.querySelectorAll('button').forEach(function(b){
+    b.classList.toggle('sel',b.dataset.v===sel.value)})}
+ }).catch(function(){});
+})();
+</script>
 </body></html>
