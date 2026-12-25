@@ -714,4 +714,49 @@ body.logged-in #gvLogin{display:none!important}
  }).catch(function(){});
 })();
 </script>
+
+<script>
+/* Bỏ nút Áp dụng & mở trò chơi (trùng Cài đặt game) + nút nghe thử nhạc */
+(function(){
+ document.querySelectorAll('.toolbar nav button').forEach(function(b){
+  if(/Áp dụng/.test(b.textContent))b.remove()});
+ var sel=document.getElementById('music');if(!sel)return;
+ var btn=document.createElement('button');btn.type='button';btn.id='previewMusic';
+ btn.textContent='▶ Nghe thử nhạc';
+ btn.style.cssText='margin:6px 0 12px;padding:11px 18px;border:0;border-radius:99px;'+
+  'background:#1d4ed8;color:#fff;font:800 15px inherit;cursor:pointer';
+ var box=document.getElementById('sharedMusic');
+ if(box&&box.nextSibling)box.parentNode.insertBefore(btn,box.nextSibling);
+ else sel.parentNode.insertBefore(btn,sel.nextSibling);
+ var audio=null,timer=null,ctx=null;
+ function stop(){if(audio){audio.pause();audio=null}
+  if(timer){clearInterval(timer);timer=null}
+  btn.textContent='▶ Nghe thử nhạc'}
+ btn.onclick=function(){
+  if(audio||timer){stop();return}
+  var v=sel.value;
+  if(v.indexOf('custom:')===0){
+   audio=new Audio(v.slice(7));audio.loop=true;
+   audio.volume=((document.getElementById('vol')||{}).value||50)/100;
+   audio.play().catch(function(){});
+  }else{
+   var tracks={adventure:[392,523,659,784],playful:[523,587,659,784],
+    chill:[330,392,440,392],arcade:[659,784,988,784]};
+   var notes=tracks[v]||tracks.arcade,i=0;
+   ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+   var play=function(){var o=ctx.createOscillator(),g=ctx.createGain();
+    o.type='triangle';o.frequency.value=notes[i++%notes.length];
+    g.gain.setValueAtTime(.12,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.35);
+    o.connect(g);g.connect(ctx.destination);
+    o.start();o.stop(ctx.currentTime+.36)};
+   play();timer=setInterval(play,420);
+  }
+  btn.textContent='⏹ Dừng nghe thử';
+ };
+ sel.addEventListener('change',stop);
+ var mBox=document.getElementById('sharedMusic');
+ if(mBox)mBox.addEventListener('click',function(){setTimeout(stop,50)});
+})();
+</script>
 </body></html>
