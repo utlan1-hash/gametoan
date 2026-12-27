@@ -833,4 +833,39 @@ body.logged-in #gvLogin{display:none!important}
  },700);
 })();
 </script>
+
+<script>
+/* GV luôn đăng nhập khi mở lại trang, chỉ Đăng xuất mới thoát */
+(function(){
+ var KEY='gvSession';
+ var oldLogout=window.logout;
+ window.logout=function(){
+  localStorage.removeItem(KEY);
+  localStorage.removeItem('gvUser');
+  if(oldLogout)oldLogout();
+ };
+ setInterval(function(){
+  try{if(me&&me.username){
+   localStorage.setItem(KEY,JSON.stringify(me));
+   localStorage.setItem('gvUser',me.username);
+  }}catch(e){}
+ },800);
+ (async function restore(){
+  var raw=localStorage.getItem(KEY);
+  if(!raw)return;
+  var saved;try{saved=JSON.parse(raw)}catch(e){return}
+  if(!saved||!saved.username)return;
+  try{
+   var doc=await db.collection('teachers').doc(saved.username).get();
+   if(!doc.exists){localStorage.removeItem(KEY);return}
+   var t=doc.data();
+   if(t.passHash!==saved.passHash||t.salt!==saved.salt){
+    localStorage.removeItem(KEY);return}
+   me={username:saved.username,...t};
+   if(t.mustChange){show('changePass');return}
+   openTeacher();
+  }catch(e){}
+ })();
+})();
+</script>
 </body></html>
