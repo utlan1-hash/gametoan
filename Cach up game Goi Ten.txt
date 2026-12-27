@@ -1,0 +1,2 @@
+Danh sách game giáo viên vẫn hiện ra trang chủ cho giáo viên tham khảo, gồm game gọi tên mới và các game kiểu Rubik_Goi_Ten_Hoc_Sinh đã có. 
+Sau này up thêm game giáo viên vào thư mục games, đặt tên có Goi-Ten, Rubik, GV- hoặc Giao-Vien là tự vào ngăn này, không hiện cho học sinh chơi
