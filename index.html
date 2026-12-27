@@ -759,4 +759,78 @@ body.logged-in #gvLogin{display:none!important}
  if(mBox)mBox.addEventListener('click',function(){setTimeout(stop,50)});
 })();
 </script>
+
+<style>
+#gvGamesSection{margin:26px 0}
+#gvGamesSection .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+#gvSetPick{width:100%;padding:12px;border:1.5px solid #94a3b8;border-radius:12px;
+ background:rgba(255,255,255,.7);color:#0f172a;font:inherit;margin:6px 0 14px}
+</style>
+<script>
+/* Ngăn game dành riêng cho GV: hiện trên trang chủ, chỉ GV đăng nhập mở được, không mã */
+(function(){
+ var sec=document.createElement('section');sec.id='gvGamesSection';
+ sec.innerHTML='<h2 style="color:#0f172a">👩‍🏫 Game dành riêng cho giáo viên</h2>'+
+  '<p class="small" style="color:#475569">Game gọi tên học sinh lên bảng và các game chỉ giáo viên dùng. '+
+  'Danh sách hiện ở đây để giáo viên tham khảo, chỉ giáo viên đã đăng nhập mới mở được, không cần tạo mã.</p>'+
+  '<label><b>Bộ câu hỏi áp kèm (có thể không áp)</b></label>'+
+  '<select id="gvSetPick"><option value="">Không áp bộ câu hỏi</option></select>'+
+  '<div class="grid" id="gvGameFolder"><p class="small">Đang đọc...</p></div>';
+ var games=document.getElementById('gamesSection');
+ if(games&&games.nextSibling)games.parentNode.insertBefore(sec,games.nextSibling);
+ else document.body.appendChild(sec);
+ function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){
+  return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ window.openGvGame=function(f){
+  var logged=false;try{logged=!!me}catch(e){}
+  if(!logged){setMode('teacher');
+   var g=document.getElementById('gvLogin');
+   if(g)g.scrollIntoView({behavior:'smooth'});
+   var m=document.getElementById('gvmsg');
+   if(m)m.innerHTML='<span class="err">Game này chỉ giáo viên đăng nhập mới mở được.</span>';
+   return}
+  localStorage.setItem('gvUser',me.username);
+  var set=document.getElementById('gvSetPick').value;
+  location.href=f+'?gv=1&teacher='+encodeURIComponent(me.username)+
+   (set?'&sets='+set:'');
+ };
+ function tree(b){return fetch('https://api.github.com/repos/utlan1-hash/gametoan/git/trees/'+
+  b+'?recursive=1&t='+Date.now(),{cache:'no-store'})
+  .then(function(r){return r.ok?r.json():null})}
+ tree('main').then(function(d){return d&&d.tree?d:tree('master')}).then(function(d){
+  var paths=(d&&d.tree?d.tree:[]).filter(function(x){return x.type==='blob'})
+   .map(function(x){return x.path});
+  var gv=paths.filter(function(p){
+   return /(^|\/)games?\/[^\/]+\.html$/i.test(p)&&
+    /rubik|goi[_-]?ten|gv[_-]|giao[_-]?vien/i.test(p)});
+  if(!gv.some(function(p){return /Goi-Ten-Hoc-Sinh/i.test(p)}))
+   gv.unshift('games/Goi-Ten-Hoc-Sinh.html');
+  document.getElementById('gvGameFolder').innerHTML=gv.map(function(f){
+   var name=f.split('/').pop();
+   return '<div class="gamecard"><div class="gic">🧩</div><h3>'+
+    esc(name.replace(/\.html$/i,'').split(/[-_]/).map(function(w){
+     return w.charAt(0).toUpperCase()+w.slice(1)}).join(' '))+
+    '</h3><p class="small">Chỉ giáo viên đăng nhập mở được</p>'+
+    '<button onclick="openGvGame(\''+esc(f)+'\')">👩‍🏫 Mở game giáo viên</button></div>'
+  }).join('');
+ }).catch(function(){});
+ var sig='';
+ setInterval(function(){
+  var logged=false;try{logged=!!me}catch(e){}
+  if(logged)localStorage.setItem('gvUser',me.username);
+  else if(document.getElementById('logoutBtn')&&
+   document.getElementById('logoutBtn').classList.contains('hidden'))
+   localStorage.removeItem('gvUser');
+  var d=null;try{d=myData}catch(e){}
+  if(!d)return;
+  var s2=JSON.stringify(d.sets.map(function(x){return[x.id,x.name]}));
+  if(s2===sig)return;sig=s2;
+  var pick=document.getElementById('gvSetPick'),cur=pick.value;
+  pick.innerHTML='<option value="">Không áp bộ câu hỏi</option>'+
+   d.sets.map(function(x){return '<option value="'+x.id+'">'+esc(x.name)+
+    ' · '+x.questions.length+' câu</option>'}).join('');
+  pick.value=cur;
+ },700);
+})();
+</script>
 </body></html>
