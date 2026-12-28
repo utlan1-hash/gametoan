@@ -836,6 +836,7 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
 <canvas id="san"></canvas><canvas id="phao"></canvas>
 <header id="tren">
   <div class="logo"><div class="bt">${tc.bieuTuong}</div><div><small>Gọi tên lên bảng</small><b>${esc(tc.ten)}</b></div></div>
+  <button class="nut" id="nTrangChu" title="Về trang chủ Game Ôn Tập" onclick="location.href='../index.html'">🏠<span class="chu-nut">Trang chủ</span></button>
   <label class="chip-lop" title="Chọn lớp">${ic('nguoi')}<select id="chonLop"></select><span class="so" id="soHs"></span></label>
   <button class="nut" id="nDs" title="Nhập, sửa danh sách lớp (D)">${ic('ds')}<span class="chu-nut">Danh sách</span></button>
   <button class="nut" id="nGio" title="Đồng hồ đếm ngược (T)">${ic('gio')}<span class="chu-nut">Đồng hồ</span></button>
@@ -2080,11 +2081,11 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
  var qi=0,bar=document.createElement('div');
  bar.style.cssText='position:fixed;top:76px;left:12px;z-index:10050;background:transparent;'+
   'border-radius:14px;padding:10px 12px;font:700 14px Segoe UI,sans-serif;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.65);'+
-  'max-width:300px';
- bar.innerHTML='<label>Bộ câu hỏi áp kèm<br><select id="gvSetSel" style="width:100%;'+
-  'padding:9px;border-radius:10px;border:1.5px solid #94a3b8;font:inherit;margin-top:5px">'+
+  'max-width:210px;padding:4px 6px;font-size:12px';
+ bar.innerHTML='<label style="font-size:12px">Bộ câu hỏi áp kèm<br><select id="gvSetSel" style="width:100%;'+
+  'padding:4px 6px;border-radius:8px;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:12px;margin-top:3px;backdrop-filter:blur(6px)">'+
   '<option value="">Không áp bộ câu hỏi</option></select></label>'+
-  '<div id="gvQbox" style="display:none;margin-top:10px;font-weight:600;line-height:1.45"></div>';
+  '<div id="gvQbox" style="display:none;position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);width:min(880px,94vw);max-height:88vh;overflow:auto;z-index:10060;background:rgba(15,23,42,.58);backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,.45);border-radius:26px;padding:30px 34px;box-shadow:0 24px 60px rgba(0,0,0,.45);font-weight:700;font-size:clamp(20px,3vw,30px);line-height:1.45;text-align:center;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6)"></div>';
  document.body.appendChild(bar);
  function esc2(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){
   return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -2114,10 +2115,10 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
   }
   var correct=raw.map(normAns);
   box.style.display='block';
-  var btnStyle='display:block;width:100%;text-align:left;margin:6px 0;'+
-   'border:2px solid rgba(255,255,255,.7);border-radius:12px;padding:9px 12px;'+
-   'background:rgba(15,23,42,.45);color:#fff;font:700 15px inherit;cursor:pointer';
-  var html='<b>❓ Câu hỏi cho '+esc2(ten)+':</b><br>'+esc2(item.question);
+  var btnStyle='display:inline-block;width:48%;vertical-align:top;text-align:left;margin:8px 1%;'+
+   'border:2.5px solid rgba(255,255,255,.75);border-radius:16px;padding:16px 18px;'+
+   'background:rgba(255,255,255,.16);color:#fff;font:800 clamp(18px,2.4vw,25px) inherit;cursor:pointer';
+  var html='<button id="gvClose" style="float:right;border:0;border-radius:99px;width:42px;height:42px;background:rgba(255,255,255,.2);color:#fff;font:900 20px inherit;cursor:pointer">✕</button><b>❓ Câu hỏi cho '+esc2(ten)+':</b><br>'+esc2(item.question)+'<br>';
   if(type==='fill'){
    html+='<div style="margin-top:8px"><input id="gvFill" placeholder="Điền đáp án" '+
     'style="padding:9px;border-radius:10px;border:2px solid rgba(255,255,255,.7);'+
@@ -2134,6 +2135,7 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
   }
   html+='<div id="gvResult" style="margin-top:8px;font-weight:900"></div>';
   box.innerHTML=html;
+  document.getElementById('gvClose').onclick=function(){box.style.display='none'};
   var picked=[];
   function showResult(ok){
    var r=document.getElementById('gvResult');
