@@ -2074,7 +2074,7 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
    }
   }).catch(function(){});
  }
- window.capNhatDanhSachHeThong=capNhat;
+ window.capNhatDanhSachHeThong=function(){sig='';capNhat()};
  /* Áp hoặc không áp bộ câu hỏi của hệ thống */
  var allSets=[],curSet=(q.get('sets')||'').split(',').filter(Boolean)[0]||'';
  var qi=0,bar=document.createElement('div');
@@ -2093,16 +2093,66 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
   var set=allSets.filter(function(x){return String(x.id)===String(curSet)})[0];
   if(!set||!set.questions||!set.questions.length){box.style.display='none';return}
   var item=set.questions[qi%set.questions.length];qi++;
+  var type=item.type||'single';
+  var opts=item.options||[];
+  var correct=(item.correct||[]).map(String);
   box.style.display='block';
-  box.innerHTML='<b>❓ Câu hỏi cho '+esc2(ten)+':</b><br>'+esc2(item.question)+
-   (item.options||[]).map(function(o,i){
-    return '<div>'+'ABCD'[i]+'. '+esc2(o)+'</div>'}).join('')+
-   '<button id="gvShowAns" style="margin-top:8px;border:0;border-radius:99px;'+
-   'padding:8px 16px;background:#334155;color:#fff;font:800 14px inherit;cursor:pointer">Hiện đáp án</button>'+
-   '<div id="gvAns" style="display:none;margin-top:6px"><b>Đáp án:</b> '+
-   esc2((item.correct||[]).join(', '))+'</div>';
-  document.getElementById('gvShowAns').onclick=function(){
-   document.getElementById('gvAns').style.display='block'};
+  var btnStyle='display:block;width:100%;text-align:left;margin:6px 0;'+
+   'border:2px solid rgba(255,255,255,.7);border-radius:12px;padding:9px 12px;'+
+   'background:rgba(15,23,42,.45);color:#fff;font:700 15px inherit;cursor:pointer';
+  var html='<b>❓ Câu hỏi cho '+esc2(ten)+':</b><br>'+esc2(item.question);
+  if(type==='fill'){
+   html+='<div style="margin-top:8px"><input id="gvFill" placeholder="Điền đáp án" '+
+    'style="padding:9px;border-radius:10px;border:2px solid rgba(255,255,255,.7);'+
+    'font:700 15px inherit;width:65%"> '+
+    '<button id="gvCheck" style="border:0;border-radius:99px;padding:9px 16px;'+
+    'background:#16a34a;color:#fff;font:800 14px inherit;cursor:pointer">Trả lời</button></div>';
+  }else{
+   html+=opts.map(function(o,idx){
+    return '<button class="gvOpt" data-v="'+esc2(o)+'" style="'+btnStyle+'">'+
+     'ABCD'[idx]+'. '+esc2(o)+'</button>'}).join('');
+   if(type==='multiple')
+    html+='<button id="gvCheck" style="border:0;border-radius:99px;padding:9px 16px;'+
+     'background:#16a34a;color:#fff;font:800 14px inherit;cursor:pointer">Trả lời</button>';
+  }
+  html+='<div id="gvResult" style="margin-top:8px;font-weight:900"></div>';
+  box.innerHTML=html;
+  var picked=[];
+  function showResult(ok){
+   var r=document.getElementById('gvResult');
+   r.innerHTML=(ok?'✅ Đúng rồi!':'❌ Chưa đúng.')+
+    ' <span>Đáp án: '+esc2(correct.join(', '))+'</span>'+
+    (item.explanation?'<br>'+esc2(item.explanation):'');
+   r.style.color=ok?'#86efac':'#fca5a5';
+  }
+  box.querySelectorAll('.gvOpt').forEach(function(b){
+   b.onclick=function(){
+    if(type==='multiple'){
+     var v=b.dataset.v,k=picked.indexOf(v);
+     if(k>=0){picked.splice(k,1);b.style.background='rgba(15,23,42,.45)'}
+     else{picked.push(v);b.style.background='rgba(37,99,235,.75)'}
+     return;
+    }
+    var ok=correct.indexOf(b.dataset.v)>=0;
+    b.style.background=ok?'rgba(22,163,74,.85)':'rgba(220,38,38,.85)';
+    box.querySelectorAll('.gvOpt').forEach(function(x){
+     x.disabled=true;
+     if(correct.indexOf(x.dataset.v)>=0)x.style.background='rgba(22,163,74,.85)'});
+    showResult(ok);
+   }});
+  var chk=document.getElementById('gvCheck');
+  if(chk)chk.onclick=function(){
+   if(type==='fill'){
+    var v=document.getElementById('gvFill').value.trim().toLowerCase();
+    showResult(correct.some(function(c){return c.trim().toLowerCase()===v}));
+   }else{
+    var ok=picked.length===correct.length&&
+     picked.every(function(v){return correct.indexOf(v)>=0});
+    box.querySelectorAll('.gvOpt').forEach(function(x){
+     x.disabled=true;
+     if(correct.indexOf(x.dataset.v)>=0)x.style.background='rgba(22,163,74,.85)'});
+    showResult(ok);
+   }};
  };
  window.__gvSets=function(sets){
   allSets=sets||[];
@@ -2115,10 +2165,7 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
    document.getElementById('gvQbox').style.display='none'};
  };
  setTimeout(capNhat,600);
- setInterval(capNhat,30000);
- window.addEventListener('focus',capNhat);
- document.addEventListener('visibilitychange',function(){
-  if(!document.hidden)capNhat()});
+
 })();
 </script>
 
@@ -2145,8 +2192,9 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
   if(i%4===0)note(bass[(i/4)%bass.length|0],t,.9,'sine',.07);
   i++;
  }
+ window.__tatNhacMacDinh=function(){playing=false;if(timer){clearInterval(timer);timer=null}if(ac&&ac.state==='running')ac.suspend()};
  function start(){
-  if(playing)return;
+  if(playing||window.__nhacHeThong)return;
   try{
    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
    if(ac.state==='suspended')ac.resume();
@@ -2215,7 +2263,7 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
      f.name.replace(/\.[^.]+$/,'')+'</button>'}).join('');
    box.querySelectorAll('button').forEach(function(b){
     b.onclick=function(){
-     audio.src='../music/'+encodeURIComponent(list[Number(b.dataset.i)].name);
+     window.__nhacHeThong=true;if(window.__tatNhacMacDinh)window.__tatNhacMacDinh();audio.src='../music/'+encodeURIComponent(list[Number(b.dataset.i)].name);
      audio.play();panel.style.display='none';
     }});
   }).catch(function(){
@@ -2223,9 +2271,16 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
  }
  var classPanel=document.createElement('div');
  classPanel.style.cssText=panel.style.cssText;
- classPanel.innerHTML='<b>🏫 Chọn lớp từ hệ thống chung</b>'+
+ classPanel.innerHTML='<b>🏫 Danh sách lớp từ hệ thống chung</b>'+'<button id="gvUpdateList" style="display:block;margin:10px 0;border:0;'+'border-radius:99px;padding:9px 16px;background:#16a34a;color:#fff;'+'font:800 14px inherit;cursor:pointer">🔄 Cập nhật danh sách hệ thống</button>'+
   '<div id="gvClassList" style="margin-top:10px">Đang tải lớp...</div>';
  document.body.appendChild(classPanel);
+ classPanel.addEventListener('click',function(e){
+  if(e.target.id==='gvUpdateList'){
+   e.target.textContent='⏳ Đang cập nhật...';
+   if(window.capNhatDanhSachHeThong)window.capNhatDanhSachHeThong();
+   setTimeout(function(){
+    e.target.textContent='🔄 Cập nhật danh sách hệ thống';showClasses()},1200);
+  }});
  function showClasses(){
   var box=document.getElementById('gvClassList');
   var ds=window.__lopHeThong||[];
@@ -2235,11 +2290,20 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
     'margin:6px 0;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px;'+
     'background:#fff;font:700 14px inherit;cursor:pointer">'+c.name+
     ' · '+c.students.length+' học sinh</button>'}).join('');
+  var cur=(window.GoiTen&&GoiTen.lop)?GoiTen.lop().ten:ds[0].name;
+  var sel=ds.filter(function(c){return c.name===cur})[0]||ds[0];
+  box.innerHTML+='<div style="margin-top:12px"><b>Bảng học sinh lớp '+
+   sel.name+' ('+sel.students.length+' em)</b>'+
+   '<table style="width:100%;border-collapse:collapse;margin-top:8px">'+
+   sel.students.map(function(n,idx){
+    return '<tr><td style="border:1px solid #cbd5e1;padding:6px 8px;width:44px">'+
+     (idx+1)+'</td><td style="border:1px solid #cbd5e1;padding:6px 8px">'+
+     n+'</td></tr>'}).join('')+'</table></div>';
   box.querySelectorAll('button').forEach(function(b){
    b.onclick=function(){
     var c=ds[Number(b.dataset.i)];
     if(window.GoiTen&&GoiTen.chonLopHeThong)GoiTen.chonLopHeThong(c.name);
-    classPanel.style.display='none';
+    showClasses();
     if(window.GoiTen&&GoiTen.thongBao)
      GoiTen.thongBao('Đã chọn lớp '+c.name+' từ hệ thống');
    }});
@@ -2249,15 +2313,45 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
   if(window.speechSynthesis)speechSynthesis.cancel();
   if(window.AmThanh)AmThanh.bat=false;
  }
+ var volPanel=document.createElement('div');
+ volPanel.style.cssText='position:fixed;top:76px;right:12px;z-index:9999;display:none;'+
+  'background:rgba(255,255,255,.96);border-radius:16px;padding:14px;width:260px;'+
+  'font:700 14px Segoe UI,sans-serif;color:#0f172a;box-shadow:0 12px 32px rgba(0,0,0,.3)';
+ volPanel.innerHTML='<b>🔊 Âm lượng</b>'+
+  '<div style="display:flex;align-items:center;gap:10px;margin-top:12px">'+
+  '<button id="gvVolDown" style="border:0;border-radius:99px;width:42px;height:42px;'+
+  'background:#334155;color:#fff;font:900 20px inherit;cursor:pointer">−</button>'+
+  '<input id="gvVol" type="range" min="0" max="100" value="80" style="flex:1">'+
+  '<button id="gvVolUp" style="border:0;border-radius:99px;width:42px;height:42px;'+
+  'background:#334155;color:#fff;font:900 20px inherit;cursor:pointer">+</button></div>'+
+  '<div id="gvVolNum" style="text-align:center;margin-top:8px">80%</div>';
+ document.body.appendChild(volPanel);
+ function setVol(v){
+  v=Math.max(0,Math.min(100,v));
+  document.getElementById('gvVol').value=v;
+  document.getElementById('gvVolNum').textContent=v+'%';
+  audio.volume=v/100;
+  if(window.AmThanh){AmThanh.amLuong=v/100;AmThanh.bat=v>0}
+  window.__amLuong=v/100;
+ }
+ volPanel.addEventListener('input',function(e){
+  if(e.target.id==='gvVol')setVol(Number(e.target.value))});
+ volPanel.addEventListener('click',function(e){
+  var cur=Number(document.getElementById('gvVol').value);
+  if(e.target.id==='gvVolDown')setVol(cur-10);
+  if(e.target.id==='gvVolUp')setVol(cur+10);
+ });
  document.addEventListener('click',function(e){
+  var am=e.target.closest&&e.target.closest('#nAm');
+  if(am){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+   volPanel.style.display=volPanel.style.display==='none'?'block':'none';return}
   var a=e.target.closest&&e.target.closest('a[href]');
   if(a)stopMusicHard();
   var d=e.target.closest&&e.target.closest('#nDs');
   if(d){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
    panel.style.display='none';
    classPanel.style.display=classPanel.style.display==='none'?'block':'none';
-   if(window.capNhatDanhSachHeThong)window.capNhatDanhSachHeThong();
-   setTimeout(showClasses,500);showClasses();return}
+   showClasses();return}
   var t=e.target.closest&&e.target.closest('#nTro');
   if(t){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
    panel.style.display=panel.style.display==='none'?'block':'none';
