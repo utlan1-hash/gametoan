@@ -638,6 +638,10 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
   const homNay = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   const lop = () => S.lops.find(l => l.id === S.lopId) || S.lops[0];
   G.lop = lop;
+  G.chonLopHeThong = function (ten) {
+    const l = S.lops.find(x => x.ten === ten);
+    if (l) { S.lopId = l.id; luu(); guiDanhSach(); }
+  };
   G.datLopsHeThong = function (ds) {
     if (!ds || !ds.length) return;
     const cu = lop();
@@ -648,6 +652,7 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
         lichSu: old.lichSu || [], vang: old.vang || { ngay: '', ds: [] },
         vong: old.vong || 1 };
     });
+    window.__lopHeThong = S.lops.map(x => ({ name: x.ten, students: x.hs.slice() }));
     const giu = S.lops.find(x => x.ten === cu.ten);
     S.lopId = giu ? giu.id : S.lops[0].id;
     luu(); guiDanhSach();
@@ -835,7 +840,7 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
   <button class="nut" id="nDs" title="Nhập, sửa danh sách lớp (D)">${ic('ds')}<span class="chu-nut">Danh sách</span></button>
   <button class="nut" id="nGio" title="Đồng hồ đếm ngược (T)">${ic('gio')}<span class="chu-nut">Đồng hồ</span></button>
   <button class="nut" id="nCai" title="Cài đặt cách gọi">${ic('cai')}<span class="chu-nut">Cài đặt</span></button>
-  <button class="nut" id="nTro" title="Chọn trò chơi khác">${ic('tro')}<span class="chu-nut">Trò khác</span></button>
+  <button class="nut" id="nTro" title="Chọn âm nhạc từ hệ thống GameToan">${ic('tro')}<span class="chu-nut">Âm nhạc</span></button>
   <button class="nut" id="nAm" title="Bật / tắt âm thanh (M)"></button>
   <button class="nut" id="nToan" title="Toàn màn hình (F)">${ic('toan')}</button>
 </header>
@@ -1441,7 +1446,7 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
   'use strict';
   const G = window.GoiTen, E = G.ease;
   let W = 1920, H = 1080, u = 1;
-  let nen = null;                       // nền tĩnh vẽ sẵn
+  let nen = null; let coCo = null;                       // nền tĩnh vẽ sẵn
   let ban = [];                         // các bạn trên sân
   const SAO = [], DOM = [];             // sao lấp lánh, đom đóm
   let saoBang = null;
@@ -1491,58 +1496,119 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
   }
 
   // ───────────────────────── nền tĩnh ─────────────────────────
+  const TEN_CANH = ['Sân trường buổi sáng', 'Cổng trường', 'Khu vui chơi',
+    'Vườn hoa trường', 'Sân bóng rổ hoàng hôn'];
+  let canh = Math.floor(Math.random() * 5);
+  window.doiCanhGV = function () { canh = (canh + 1) % 5; veNen(); return TEN_CANH[canh]; };
+  window.tenCanhGV = function () { return TEN_CANH[canh]; };
   function veNen() {
     nen = document.createElement('canvas'); nen.width = Math.round(W * G.DPR); nen.height = Math.round(H * G.DPR);
     const c = nen.getContext('2d'); c.scale(G.DPR, G.DPR);
     const { hy } = dat();
+    SAO.length = 0; DOM.length = 0;
+    const pal = [
+      ['#7dd3fc', '#e0f2fe', '#fde68a', '#fef3c7', '#86efac', '#4ade80'],
+      ['#38bdf8', '#bae6fd', '#fca5a5', '#fee2e2', '#a7f3d0', '#34d399'],
+      ['#93c5fd', '#dbeafe', '#fbcfe8', '#fdf2f8', '#bbf7d0', '#22c55e'],
+      ['#a5f3fc', '#ecfeff', '#fde68a', '#fff7ed', '#86efac', '#16a34a'],
+      ['#fb923c', '#fde68a', '#c4b5fd', '#ede9fe', '#fca5a5', '#b45309'],
+    ][canh];
     let g = c.createLinearGradient(0, 0, 0, hy);
-    g.addColorStop(0, '#070722'); g.addColorStop(.55, '#1b1250'); g.addColorStop(1, '#3d2477');
+    g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]);
     c.fillStyle = g; c.fillRect(0, 0, W, hy + 2);
-    // tinh vân
-    [[.22, .2, .32, 'rgba(124,92,255,.16)'], [.7, .14, .28, 'rgba(56,189,248,.10)'], [.5, .38, .4, 'rgba(244,114,182,.09)']].forEach(([x, y, r, m]) => {
-      const rg = c.createRadialGradient(W * x, H * y, 0, W * x, H * y, W * r); rg.addColorStop(0, m); rg.addColorStop(1, 'rgba(0,0,0,0)');
-      c.fillStyle = rg; c.fillRect(0, 0, W, hy);
+    // mặt trời + mây
+    const sx = W * (canh === 4 ? .82 : .12), sy = H * (canh === 4 ? .3 : .13);
+    c.fillStyle = canh === 4 ? '#ffedd5' : '#fef9c3';
+    c.beginPath(); c.arc(sx, sy, 46 * u, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.92)';
+    [[.3, .12], [.55, .08], [.74, .16]].forEach(([x, y]) => {
+      c.beginPath();
+      c.ellipse(W * x, H * y, 90 * u, 26 * u, 0, 0, 7);
+      c.ellipse(W * x + 55 * u, H * y + 8 * u, 70 * u, 22 * u, 0, 0, 7);
+      c.fill();
     });
-    const rnd = G.rngHat(7);
-    for (let i = 0; i < 260; i++) { const x = rnd() * W, y = rnd() * hy * .95, r = rnd() * 1.2 + .3; c.fillStyle = `rgba(255,255,255,${.25 + rnd() * .5})`; c.beginPath(); c.arc(x, y, r * u * 1.3, 0, 7); c.fill(); }
-    SAO.length = 0;
-    for (let i = 0; i < 70; i++) SAO.push({ x: rnd() * W, y: rnd() * hy * .9, r: (1.2 + rnd() * 2) * u, f: .6 + rnd() * 2.2, p: rnd() * 6.3, chu: rnd() < .25 });
-    // trăng
-    const mx = W * .86, my = H * .15, mr = 62 * u;
-    let rg = c.createRadialGradient(mx, my, mr * .6, mx, my, mr * 3.2); rg.addColorStop(0, 'rgba(255,240,200,.35)'); rg.addColorStop(1, 'rgba(255,240,200,0)');
-    c.fillStyle = rg; c.beginPath(); c.arc(mx, my, mr * 3.2, 0, 7); c.fill();
-    rg = c.createRadialGradient(mx - mr * .3, my - mr * .3, mr * .1, mx, my, mr); rg.addColorStop(0, '#FFFBEA'); rg.addColorStop(1, '#F5DFA0');
-    c.fillStyle = rg; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
-    c.fillStyle = 'rgba(200,170,110,.35)';
-    [[-.3, -.2, .18], [.25, .1, .24], [-.05, .4, .12], [.35, -.38, .1]].forEach(([a, b, r]) => { c.beginPath(); c.arc(mx + a * mr, my + b * mr, r * mr, 0, 7); c.fill(); });
-    // đồi xa
-    c.fillStyle = '#231a52';
-    c.beginPath(); c.moveTo(0, hy);
-    for (let x = 0; x <= W; x += 20) c.lineTo(x, hy - 40 * u - Math.sin(x / W * 7.5 + 1) * 26 * u - Math.sin(x / W * 17) * 10 * u);
-    c.lineTo(W, hy + 2); c.closePath(); c.fill();
-    // trường học
-    truong(c, W * .055, hy, u);
-    // cây
-    const cay = (x, s) => { c.fillStyle = '#120e2c'; c.fillRect(x - 5 * s, hy - 40 * s, 10 * s, 42 * s); [[0, -70, 38], [-24, -52, 28], [24, -52, 28], [0, -96, 26]].forEach(([a, b, r]) => { c.beginPath(); c.arc(x + a * s, hy + b * s, r * s, 0, 7); c.fill(); }); };
-    [[.43, 1.1], [.5, .8], [.57, 1.25], [.66, .9], [.74, 1.15], [.97, 1.3], [.03, .9]].forEach(([x, s]) => cay(W * x, s * u));
-    // mặt đất
-    g = c.createLinearGradient(0, hy, 0, H);
-    g.addColorStop(0, '#17304a'); g.addColorStop(.18, '#163a2f'); g.addColorStop(.6, '#0f2c1f'); g.addColorStop(1, '#081a12');
-    c.fillStyle = g; c.fillRect(0, hy, W, H - hy);
-    rg = c.createRadialGradient(W * .5, hy + (H - hy) * .45, 10, W * .5, hy + (H - hy) * .45, W * .55);
-    rg.addColorStop(0, 'rgba(160,200,255,.10)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = rg; c.fillRect(0, hy, W, H - hy);
-    // vạch sân, cỏ
-    c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = 3 * u;
-    c.beginPath(); c.ellipse(W * .5, hy + (H - hy) * .52, W * .42, (H - hy) * .28, 0, 0, 7); c.stroke();
-    for (let i = 0; i < 900; i++) {
-      const x = rnd() * W, y = hy + 6 + Math.pow(rnd(), .8) * (H - hy), d = (6 + rnd() * 9) * u * (.5 + (y - hy) / (H - hy));
-      c.strokeStyle = `rgba(${90 + rnd() * 60},${170 + rnd() * 60},${110 + rnd() * 40},${.08 + rnd() * .16})`; c.lineWidth = 1.4 * u;
-      c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (rnd() - .5) * 4 * u, y - d * .6, x + (rnd() - .5) * 6 * u, y - d); c.stroke();
+    // dãy nhà trường
+    const bx = W * .18, bw = W * .64, bh = hy * .62, by = hy - bh;
+    c.fillStyle = pal[2]; c.fillRect(bx, by, bw, bh);
+    c.fillStyle = pal[3]; c.fillRect(bx - 14 * u, by - 22 * u, bw + 28 * u, 26 * u);
+    c.fillStyle = '#b45309';
+    c.beginPath(); c.moveTo(bx + bw * .36, by - 22 * u);
+    c.lineTo(bx + bw * .5, by - 92 * u); c.lineTo(bx + bw * .64, by - 22 * u);
+    c.closePath(); c.fill();
+    c.fillStyle = '#7c2d12'; c.font = `900 ${30 * u}px BVP, sans-serif`;
+    c.textAlign = 'center';
+    c.fillText(['TRƯỜNG HỌC', 'CỔNG TRƯỜNG', 'KHU VUI CHƠI', 'VƯỜN TRƯỜNG', 'SÂN THỂ THAO'][canh],
+      W / 2, by + 42 * u);
+    // cửa sổ + cửa chính
+    for (let r = 0; r < 2; r++) for (let k = 0; k < 8; k++) {
+      if (k === 3 || k === 4) continue;
+      c.fillStyle = '#e0f2fe';
+      c.fillRect(bx + 34 * u + k * (bw - 68 * u) / 8, by + 62 * u + r * bh * .34,
+        52 * u, 44 * u);
+      c.strokeStyle = '#92400e'; c.lineWidth = 3 * u;
+      c.strokeRect(bx + 34 * u + k * (bw - 68 * u) / 8, by + 62 * u + r * bh * .34,
+        52 * u, 44 * u);
     }
-    DOM.length = 0;
-    for (let i = 0; i < 26; i++) DOM.push({ x: rnd() * W, y: hy + rnd() * (H - hy) * .45, p: rnd() * 6.3, f: .3 + rnd() * .5 });
+    c.fillStyle = '#92400e';
+    c.fillRect(W / 2 - 52 * u, hy - bh * .42, 104 * u, bh * .42);
+    // cây xanh hai bên
+    [[.08, 1], [.92, 1], [.14, .7], [.86, .7]].forEach(([x, k]) => {
+      c.fillStyle = '#78350f';
+      c.fillRect(W * x - 9 * u * k, hy - 90 * u * k, 18 * u * k, 90 * u * k);
+      c.fillStyle = canh === 3 ? '#f9a8d4' : '#22c55e';
+      [[0, -150], [-48, -112], [48, -112]].forEach(([dx, dy]) => {
+        c.beginPath(); c.arc(W * x + dx * u * k, hy + dy * u * k, 58 * u * k, 0, 7); c.fill();
+      });
+    });
+    // sân
+    g = c.createLinearGradient(0, hy, 0, H);
+    g.addColorStop(0, pal[4]); g.addColorStop(1, pal[5]);
+    c.fillStyle = g; c.fillRect(0, hy, W, H - hy);
+    if (canh === 1) { // cổng + lối đi
+      c.fillStyle = '#d6d3d1';
+      c.beginPath(); c.moveTo(W * .42, H); c.lineTo(W * .47, hy);
+      c.lineTo(W * .53, hy); c.lineTo(W * .58, H); c.closePath(); c.fill();
+      c.fillStyle = '#b45309';
+      c.fillRect(W * .34, hy - 150 * u, 26 * u, 150 * u);
+      c.fillRect(W * .66 - 26 * u, hy - 150 * u, 26 * u, 150 * u);
+      c.fillRect(W * .34, hy - 176 * u, W * .32, 30 * u);
+    } else if (canh === 2) { // cầu trượt + xích đu
+      c.strokeStyle = '#dc2626'; c.lineWidth = 14 * u;
+      c.beginPath(); c.moveTo(W * .1, hy + 130 * u);
+      c.quadraticCurveTo(W * .17, hy + 60 * u, W * .24, hy + 130 * u); c.stroke();
+      c.strokeStyle = '#2563eb'; c.lineWidth = 8 * u;
+      c.beginPath(); c.moveTo(W * .78, hy + 20 * u); c.lineTo(W * .9, hy + 20 * u);
+      c.moveTo(W * .8, hy + 20 * u); c.lineTo(W * .78, hy + 120 * u);
+      c.moveTo(W * .88, hy + 20 * u); c.lineTo(W * .9, hy + 120 * u); c.stroke();
+      c.fillStyle = '#f59e0b'; c.fillRect(W * .815, hy + 112 * u, 70 * u, 12 * u);
+    } else if (canh === 3) { // luống hoa
+      const cols = ['#ef4444', '#f59e0b', '#ec4899', '#a855f7', '#ffffff'];
+      for (let k = 0; k < 90; k++) {
+        c.fillStyle = cols[k % 5];
+        c.beginPath();
+        c.arc(W * (.04 + (k * .37) % .92), hy + 26 * u + (k * 53 % 150) * u, 7 * u, 0, 7);
+        c.fill();
+      }
+    } else if (canh === 4) { // sân bóng rổ
+      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 5 * u;
+      c.beginPath(); c.ellipse(W / 2, hy + (H - hy) * .55, W * .16, (H - hy) * .3, 0, 0, 7); c.stroke();
+      c.beginPath(); c.moveTo(W / 2, hy); c.lineTo(W / 2, H); c.stroke();
+      c.fillStyle = '#334155'; c.fillRect(W * .88, hy - 190 * u, 12 * u, 190 * u);
+      c.fillStyle = '#f8fafc'; c.fillRect(W * .845, hy - 215 * u, 90 * u, 62 * u);
+      c.strokeStyle = '#ea580c'; c.lineWidth = 6 * u;
+      c.beginPath(); c.ellipse(W * .845, hy - 148 * u, 30 * u, 9 * u, 0, 0, 7); c.stroke();
+    } else { // cờ dây nhiều màu
+      const cols = ['#ef4444', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7'];
+      for (let k = 0; k < 24; k++) {
+        const x = W * .06 + k * W * .88 / 24;
+        const y = hy - 205 * u + Math.sin(k / 23 * Math.PI) * 42 * u;
+        c.fillStyle = cols[k % 5];
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + 34 * u, y + 4 * u);
+        c.lineTo(x + 17 * u, y + 42 * u); c.closePath(); c.fill();
+      }
+    }
+    coCo = null;
   }
-  let coCo = null;   // vị trí cột cờ
   function truong(c, x0, hy, k) {
     const w = 520 * k, h = 118 * k, y0 = hy - h;
     c.fillStyle = '#17123b'; c.fillRect(x0, y0, w, h);
@@ -1980,7 +2046,7 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
 (function(){
  var q=new URLSearchParams(location.search);
  var teacher=q.get('teacher')||localStorage.getItem('gvUser')||'';
- if(!teacher)return;
+ if(!teacher){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^gv/i.test(k)&&localStorage.getItem(k)){teacher=localStorage.getItem(k);break}}}catch(e){}}
  function fv(v){if(!v)return null;
   if('stringValue'in v)return v.stringValue;
   if('integerValue'in v)return Number(v.integerValue);
@@ -1991,7 +2057,7 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
    for(var k in f)o[k]=fv(f[k]);return o}
   return null}
  var sig='';
- function capNhat(){
+ function capNhat(){if(!teacher)return;
   fetch('https://firestore.googleapis.com/v1/projects/edu-game-hub-43fac/databases/(default)/documents/teacherData/'+
    encodeURIComponent(teacher)+'?t='+Date.now(),{cache:'no-store'})
   .then(function(r){return r.json()}).then(function(doc){
@@ -2012,9 +2078,9 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
  /* Áp hoặc không áp bộ câu hỏi của hệ thống */
  var allSets=[],curSet=(q.get('sets')||'').split(',').filter(Boolean)[0]||'';
  var qi=0,bar=document.createElement('div');
- bar.style.cssText='position:fixed;top:76px;left:12px;z-index:9998;background:rgba(255,255,255,.92);'+
-  'border-radius:14px;padding:10px 12px;font:700 14px Segoe UI,sans-serif;color:#0f172a;'+
-  'box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:300px';
+ bar.style.cssText='position:fixed;top:76px;left:12px;z-index:9998;background:transparent;'+
+  'border-radius:14px;padding:10px 12px;font:700 14px Segoe UI,sans-serif;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.65);'+
+  'max-width:300px';
  bar.innerHTML='<label>Bộ câu hỏi áp kèm<br><select id="gvSetSel" style="width:100%;'+
   'padding:9px;border-radius:10px;border:1.5px solid #94a3b8;font:inherit;margin-top:5px">'+
   '<option value="">Không áp bộ câu hỏi</option></select></label>'+
@@ -2104,6 +2170,104 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
   if(document.hidden)stopAll();
   else if(window.AmThanh)AmThanh.bat=true;
  });
+})();
+</script>
+
+<script>
+/* Nút đổi cảnh + chọn âm nhạc hệ thống GameToan thay mục Trò khác */
+(function(){
+ var btn=document.createElement('button');
+ btn.textContent='🏫 Đổi cảnh';
+ btn.style.cssText='position:fixed;top:76px;right:12px;z-index:9998;'+'border:1.5px solid rgba(255,255,255,.35);backdrop-filter:blur(8px);'+
+  'border-radius:99px;padding:11px 18px;background:rgba(255,255,255,.14);'+
+  'font:800 15px Segoe UI,sans-serif;color:#fff;cursor:pointer;'+'text-shadow:0 2px 6px rgba(0,0,0,.5);'+
+  '';
+ btn.onclick=function(){
+  if(window.doiCanhGV){
+   var ten=window.doiCanhGV();
+   if(window.GoiTen&&GoiTen.thongBao)GoiTen.thongBao('Cảnh: '+ten);
+  }};
+ document.body.appendChild(btn);
+ var audio=new Audio();audio.loop=true;
+ var panel=document.createElement('div');
+ panel.style.cssText='position:fixed;top:76px;right:12px;z-index:9999;display:none;'+
+  'background:rgba(255,255,255,.96);border-radius:16px;padding:14px;width:300px;'+
+  'max-height:60vh;overflow:auto;font:700 14px Segoe UI,sans-serif;color:#0f172a;'+
+  'box-shadow:0 12px 32px rgba(0,0,0,.3)';
+ panel.innerHTML='<b>🎵 Âm nhạc hệ thống GameToan</b>'+
+  '<div id="gvMusicList" style="margin-top:10px">Đang tải danh sách nhạc...</div>'+
+  '<button id="gvMusicStop" style="margin-top:10px;border:0;border-radius:99px;'+
+  'padding:8px 16px;background:#334155;color:#fff;font:800 14px inherit;cursor:pointer">⏹ Tắt nhạc</button>';
+ document.body.appendChild(panel);
+ var loaded=false;
+ function loadMusic(){
+  if(loaded)return;loaded=true;
+  fetch('https://api.github.com/repos/utlan1-hash/gametoan/contents/music?ref=main')
+  .then(function(r){return r.json()}).then(function(files){
+   var list=(files||[]).filter(function(f){
+    return /\.(mp3|wav|ogg|m4a)$/i.test(f.name)});
+   var box=document.getElementById('gvMusicList');
+   if(!list.length){box.textContent='Chưa có file nhạc trong thư mục music của hệ thống.';return}
+   box.innerHTML=list.map(function(f,i){
+    return '<button data-i="'+i+'" style="display:block;width:100%;text-align:left;'+
+     'margin:6px 0;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px;'+
+     'background:#fff;font:700 14px inherit;cursor:pointer">▶ '+
+     f.name.replace(/\.[^.]+$/,'')+'</button>'}).join('');
+   box.querySelectorAll('button').forEach(function(b){
+    b.onclick=function(){
+     audio.src='../music/'+encodeURIComponent(list[Number(b.dataset.i)].name);
+     audio.play();panel.style.display='none';
+    }});
+  }).catch(function(){
+   document.getElementById('gvMusicList').textContent='Chưa đọc được danh sách nhạc, thử lại sau.'});
+ }
+ var classPanel=document.createElement('div');
+ classPanel.style.cssText=panel.style.cssText;
+ classPanel.innerHTML='<b>🏫 Chọn lớp từ hệ thống chung</b>'+
+  '<div id="gvClassList" style="margin-top:10px">Đang tải lớp...</div>';
+ document.body.appendChild(classPanel);
+ function showClasses(){
+  var box=document.getElementById('gvClassList');
+  var ds=window.__lopHeThong||[];
+  if(!ds.length){box.textContent='Chưa đọc được lớp từ hệ thống. Hãy mở game từ ngăn giáo viên khi đã đăng nhập.';return}
+  box.innerHTML=ds.map(function(c,i){
+   return '<button data-i="'+i+'" style="display:block;width:100%;text-align:left;'+
+    'margin:6px 0;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px;'+
+    'background:#fff;font:700 14px inherit;cursor:pointer">'+c.name+
+    ' · '+c.students.length+' học sinh</button>'}).join('');
+  box.querySelectorAll('button').forEach(function(b){
+   b.onclick=function(){
+    var c=ds[Number(b.dataset.i)];
+    if(window.GoiTen&&GoiTen.chonLopHeThong)GoiTen.chonLopHeThong(c.name);
+    classPanel.style.display='none';
+    if(window.GoiTen&&GoiTen.thongBao)
+     GoiTen.thongBao('Đã chọn lớp '+c.name+' từ hệ thống');
+   }});
+ }
+ function stopMusicHard(){
+  try{audio.pause();audio.removeAttribute('src');audio.load()}catch(e){}
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  if(window.AmThanh)AmThanh.bat=false;
+ }
+ document.addEventListener('click',function(e){
+  var a=e.target.closest&&e.target.closest('a[href]');
+  if(a)stopMusicHard();
+  var d=e.target.closest&&e.target.closest('#nDs');
+  if(d){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+   panel.style.display='none';
+   classPanel.style.display=classPanel.style.display==='none'?'block':'none';
+   if(window.capNhatDanhSachHeThong)window.capNhatDanhSachHeThong();
+   setTimeout(showClasses,500);showClasses();return}
+  var t=e.target.closest&&e.target.closest('#nTro');
+  if(t){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+   panel.style.display=panel.style.display==='none'?'block':'none';
+   loadMusic();}
+ },true);
+ document.getElementById('gvMusicStop').onclick=function(){
+  audio.pause();audio.removeAttribute('src');panel.style.display='none'};
+ window.addEventListener('pagehide',stopMusicHard);window.addEventListener('beforeunload',stopMusicHard);
+ document.addEventListener('visibilitychange',function(){
+  if(document.hidden)stopMusicHard()});
 })();
 </script>
 <script>GoiTen.batDau();</script>
