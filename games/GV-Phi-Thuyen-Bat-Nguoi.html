@@ -2082,9 +2082,14 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
  bar.style.cssText='position:fixed;top:76px;left:12px;z-index:10050;background:transparent;'+
   'border-radius:14px;padding:10px 12px;font:700 14px Segoe UI,sans-serif;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.65);'+
   'max-width:210px;padding:4px 6px;font-size:12px';
- bar.innerHTML='<label style="font-size:12px">Bộ câu hỏi áp kèm<br><select id="gvSetSel" style="width:100%;'+
-  'padding:4px 6px;border-radius:8px;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:12px;margin-top:3px;backdrop-filter:blur(6px)">'+
-  '<option value="">Không áp bộ câu hỏi</option></select></label>'+
+ bar.innerHTML='<div style="font-size:12px">Bộ câu hỏi áp kèm</div>'+
+  '<button id="gvSetBtn" style="width:100%;text-align:left;padding:5px 8px;border-radius:8px;'+
+  'border:1.5px solid rgba(255,255,255,.55);background:rgba(15,23,42,.35);color:#fff;'+
+  'font:700 12px Segoe UI,sans-serif;margin-top:3px;cursor:pointer;backdrop-filter:blur(6px);'+
+  'white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Không áp bộ câu hỏi ▾</button>'+
+  '<div id="gvSetList" style="display:none;margin-top:4px;background:rgba(15,23,42,.55);'+
+  'backdrop-filter:blur(10px);border:1.5px solid rgba(255,255,255,.45);border-radius:10px;'+
+  'padding:4px;max-height:46vh;overflow:auto;box-shadow:0 12px 32px rgba(0,0,0,.35)"></div>'+
   '<div id="gvQbox" style="display:none;position:fixed;left:50%;top:52%;transform:translate(-50%,-50%);width:min(880px,94vw);max-height:88vh;overflow:auto;z-index:10060;background:rgba(15,23,42,.58);backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,.45);border-radius:26px;padding:30px 34px;box-shadow:0 24px 60px rgba(0,0,0,.45);font-weight:700;font-size:clamp(20px,3vw,30px);line-height:1.45;text-align:center;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.6)"></div>';
  document.body.appendChild(bar);
  function esc2(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){
@@ -2138,6 +2143,23 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
   document.getElementById('gvClose').onclick=function(){box.style.display='none'};
   var picked=[];
   function showResult(ok){
+   try{
+    var vol=window.__amLuong==null?.8:window.__amLuong;
+    if(vol>0){
+     if(window.AmThanh){AmThanh.amLuong=vol;AmThanh.bat=true;
+      AmThanh.phat(ok?'tada':'rot',{to:1});}
+     var AC=window.AudioContext||window.webkitAudioContext;
+     if(AC){var ac2=showResult.ac||(showResult.ac=new AC());
+      if(ac2.state==='suspended')ac2.resume();
+      var seq=ok?[659,784,1047]:[392,311,233];
+      seq.forEach(function(f,i){
+       var o=ac2.createOscillator(),g=ac2.createGain(),t=ac2.currentTime+i*.13;
+       o.type=ok?'triangle':'sawtooth';o.frequency.value=f;
+       g.gain.setValueAtTime(.0001,t);
+       g.gain.exponentialRampToValueAtTime(.16*vol,t+.02);
+       g.gain.exponentialRampToValueAtTime(.0001,t+.28);
+       o.connect(g);g.connect(ac2.destination);o.start(t);o.stop(t+.3)});}}
+   }catch(e){}
    var r=document.getElementById('gvResult');
    r.innerHTML=(ok?'✅ Đúng rồi!':'❌ Chưa đúng.')+
     ' <span>Đáp án: '+esc2(correct.join(', '))+'</span>'+
@@ -2175,13 +2197,28 @@ input[type=range]{width:100%;accent-color:var(--chinh)}
  }
  window.__gvSets=function(sets){
   allSets=sets||[];
-  var sel=document.getElementById('gvSetSel');
-  sel.innerHTML='<option value="">Không áp bộ câu hỏi</option>'+
-   allSets.map(function(x){return '<option value="'+x.id+'">'+esc2(x.name)+
-    ' · '+(x.questions||[]).length+' câu</option>'}).join('');
-  sel.value=curSet;
-  sel.onchange=function(){curSet=sel.value;qi=0;
-   document.getElementById('gvQbox').style.display='none'};
+  var btn=document.getElementById('gvSetBtn'),list=document.getElementById('gvSetList');
+  function label(){
+   var cur=allSets.filter(function(x){return String(x.id)===String(curSet)})[0];
+   btn.textContent=(cur?cur.name+' · '+(cur.questions||[]).length+' câu':'Không áp bộ câu hỏi')+' ▾';}
+  function render(){
+   var items=[{id:'',name:'Không áp bộ câu hỏi',questions:[]}].concat(allSets);
+   list.innerHTML=items.map(function(x){
+    var on=String(x.id)===String(curSet);
+    return '<button data-id="'+x.id+'" style="display:block;width:100%;text-align:left;'+
+     'margin:2px 0;border:0;border-radius:8px;padding:7px 9px;cursor:pointer;'+
+     'background:'+(on?'rgba(37,99,235,.75)':'rgba(255,255,255,.10)')+';color:#fff;'+
+     'font:700 12px Segoe UI,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.7)">'+
+     (on?'✓ ':'')+esc2(x.name)+(x.id?' · '+(x.questions||[]).length+' câu':'')+'</button>'}).join('');
+   list.querySelectorAll('button').forEach(function(b2){
+    b2.onclick=function(){curSet=b2.dataset.id;qi=0;
+     document.getElementById('gvQbox').style.display='none';
+     list.style.display='none';label();render()}});}
+  btn.onclick=function(e){e.stopPropagation();
+   list.style.display=list.style.display==='none'?'block':'none';render()};
+  document.addEventListener('click',function(e){
+   if(!list.contains(e.target)&&e.target!==btn)list.style.display='none'});
+  label();render();
  };
  setTimeout(capNhat,600);
 
