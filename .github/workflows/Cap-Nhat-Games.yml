@@ -1,0 +1,33 @@
+name: Cap nhat danh sach game
+on:
+  push:
+    paths:
+      - 'games/**'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cap-nhat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tao games.json tu thu muc games
+        run: |
+          python3 - <<'PY'
+          import os, json
+          files=[]
+          for root,dirs,names in os.walk('games'):
+              for n in names:
+                  files.append(os.path.join(root,n).replace(os.sep,'/'))
+          files.sort()
+          with open('games.json','w',encoding='utf-8') as f:
+              json.dump(files,f,ensure_ascii=False,indent=1)
+          print(files)
+          PY
+      - name: Luu games.json
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add games.json
+          git diff --cached --quiet || git commit -m "Tu dong cap nhat games.json"
+          git push
